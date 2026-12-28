@@ -224,10 +224,15 @@ async function handleLineEvent(event, baseUrl) {
     console.error('[webhook] analysis error:', errMsg);
     recordDiag('gemini_error', false, `${parsed.type}: ${errMsg}`);
     let userText = '系統暫時忙碌或查詢失敗，請稍後再試一次。';
+    const lowerErr = errMsg.toLowerCase();
     if (err.code === 'STOCK_NOT_FOUND') {
       userText = `${err.message}\n\n範例：2330、台積電、台燿 vs 聯茂`;
     } else if (err.code === 'MISSING_GEMINI_API_KEY') {
       userText = '尚未設定 GEMINI_API_KEY 環境變數，請部署者至 Render / Vercel 後台填入後重試。';
+    } else if (err.code === 'GEMINI_QUOTA_EXCEEDED' || lowerErr.includes('429') || lowerErr.includes('quota')) {
+      userText = 'Gemini API 目前達到免費額度上限（429），請稍候 1 分鐘再試，或至 Google AI Studio 檢查額度：https://aistudio.google.com/rate-limit';
+    } else if (err.code === 'GEMINI_AUTH_ERROR' || lowerErr.includes('401') || lowerErr.includes('api_key_invalid')) {
+      userText = 'Gemini API Key 驗證失敗（可能已停用或填錯），請檢查並更新 GEMINI_API_KEY 環境變數。';
     }
     await sendLineMessages({
       replyToken,
@@ -319,7 +324,8 @@ export function createApp({ eventHandler = handleLineEvent } = {}) {
       lineSecretSet: hasLineSecret,
       lineTokenSet: hasLineToken,
       geminiConfigured: hasGemini,
-      geminiModel: process.env.GEMINI_MODEL || 'gemini-helium',
+      geminiModel: process.env.GEMINI_MODEL || 'gemini-4-hydrogen',
+      searchMode: process.env.GEMINI_ENABLE_SEARCH || 'auto',
       demoModeAvailable: !hasGemini && demoModeEnabled,
       webhookUrl: baseUrl ? `${baseUrl}/webhook` : '/webhook',
       baseUrl,
@@ -395,7 +401,9 @@ export function createApp({ eventHandler = handleLineEvent } = {}) {
       const status =
         err.code === 'STOCK_NOT_FOUND' ? 404
           : err.code === 'MISSING_GEMINI_API_KEY' ? 503
-            : 500;
+            : err.code === 'GEMINI_QUOTA_EXCEEDED' ? 429
+              : err.code === 'GEMINI_AUTH_ERROR' ? 401
+                : 500;
       return res.status(status).json({ error: err.message, code: err.code || 'INTERNAL_ERROR' });
     }
   });
@@ -421,7 +429,9 @@ export function createApp({ eventHandler = handleLineEvent } = {}) {
       const status =
         err.code === 'STOCK_NOT_FOUND' ? 404
           : err.code === 'MISSING_GEMINI_API_KEY' ? 503
-            : 500;
+            : err.code === 'GEMINI_QUOTA_EXCEEDED' ? 429
+              : err.code === 'GEMINI_AUTH_ERROR' ? 401
+                : 500;
       return res.status(status).json({ error: err.message, code: err.code || 'INTERNAL_ERROR' });
     }
   });

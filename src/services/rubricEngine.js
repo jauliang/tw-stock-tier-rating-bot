@@ -262,6 +262,8 @@ export function buildRatingResult({ stock, aiResult, isDemo = false }) {
     verdict: String(aiResult?.verdict || '').trim(),
     investmentFit: String(aiResult?.investmentFit || '').trim(),
     sources: Array.isArray(aiResult?.sources) ? aiResult.sources.slice(0, 6) : [],
+    searchGrounded: aiResult?.searchGrounded !== false,
+    modelUsed: aiResult?.modelUsed ? String(aiResult.modelUsed).trim() : null,
     disclaimer: DISCLAIMER,
   };
 }

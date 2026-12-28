@@ -50,7 +50,8 @@
 | `LINE_CHANNEL_SECRET` | 是 | — | LINE Developers Console 的 Channel secret（用於驗證 `x-line-signature`） |
 | `LINE_CHANNEL_ACCESS_TOKEN` | 是 | — | LINE Messaging API 的長效 Channel access token |
 | `GEMINI_API_KEY` | 是 | — | Google AI Studio 申請的 Gemini API Key |
-| `GEMINI_MODEL` | 否 | `gemini-helium` | Gemini 模型名稱 |
+| `GEMINI_MODEL` | 否 | `gemini-4-hydrogen` | Gemini 模型名稱（遇額度限制會自動退回備援模型） |
+| `GEMINI_ENABLE_SEARCH` | 否 | `auto` | `auto`（Free Tier 遇 429 自動關閉聯網搜尋改搭 TWSE/TPEx 數據，Paid Tier 啟用 Google Search）/ `true` / `false` |
 | `PUBLIC_BASE_URL` | 否 | 自動偵測 | 互動報告與 Webhook 網址基底（Render/Vercel 會自動帶入） |
 | `ALLOW_DEMO_MODE` | 否 | `true` | 未填 `GEMINI_API_KEY` 時，允許 `/` 模擬台使用明確標註的展示資料預覽 UI |
 

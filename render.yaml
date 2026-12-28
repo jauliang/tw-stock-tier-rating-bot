@@ -11,7 +11,9 @@ services:
       - key: NODE_VERSION
         value: "22"
       - key: GEMINI_MODEL
-        value: gemini-helium
+        value: gemini-4-hydrogen
+      - key: GEMINI_ENABLE_SEARCH
+        value: auto
       - key: ALLOW_DEMO_MODE
         value: "true"
       - key: LINE_CHANNEL_SECRET

@@ -211,66 +211,215 @@ function extractSearchSources(interaction) {
   return sources;
 }
 
-export async function rateStockWithGemini(stock, { apiKey = process.env.GEMINI_API_KEY, model } = {}) {
-  if (!apiKey) {
-    throw new Error('MISSING_GEMINI_API_KEY');
+let searchBlockedUntil = 0;
+const SEARCH_CIRCUIT_TTL_MS = 60 * 60 * 1000; // 1 hour
+
+export function resetSearchCircuitBreaker() {
+  searchBlockedUntil = 0;
+}
+
+function isAuthError(err) {
+  const status = err?.status || err?.statusCode;
+  const msg = String(err?.message || '').toLowerCase();
+  return (
+    status === 401 ||
+    msg.includes('api_key_invalid') ||
+    msg.includes('api key not valid') ||
+    msg.includes('unauthorized') ||
+    msg.includes('unauthenticated')
+  );
+}
+
+function isQuotaOrRateLimitError(err) {
+  const status = err?.status || err?.statusCode;
+  const msg = String(err?.message || '').toLowerCase();
+  return (
+    status === 429 ||
+    msg.includes('429') ||
+    msg.includes('quota') ||
+    msg.includes('rate limit') ||
+    msg.includes('rate_limit') ||
+    msg.includes('resource_exhausted')
+  );
+}
+
+function isSearchUnavailableError(err) {
+  const status = err?.status || err?.statusCode;
+  const msg = String(err?.message || '').toLowerCase();
+  return (
+    isQuotaOrRateLimitError(err) ||
+    status === 403 ||
+    status === 400 ||
+    msg.includes('google_search') ||
+    msg.includes('grounding') ||
+    msg.includes('not available') ||
+    msg.includes('permission')
+  );
+}
+
+function buildNoSearchNote(prompt) {
+  return `${prompt}\n\n【重要提示：目前為無聯網搜尋模式（Free Tier）】\n請依據上方已驗證的 TWSE/TPEx 即時行情與財務數據，搭配你的基本面知識進行客觀評分。若無法確認最新的當年法人預估 Forward EPS，請務必將 eps.forwardCurrent 設為 null（不要編造數字），後端會自動退回隱含 TTM EPS 計算估值，並在 source 註明「TWSE/TPEx 公開資訊 + AI 基本面評估（未聯網搜尋）」。`;
+}
+
+export async function rateStockWithGemini(
+  stock,
+  {
+    apiKey = process.env.GEMINI_API_KEY,
+    model,
+    searchMode = process.env.GEMINI_ENABLE_SEARCH || 'auto',
+    baseUrl,
+  } = {},
+) {
+  const cleanKey = String(apiKey || '').trim();
+  if (!cleanKey) {
+    const err = new Error('MISSING_GEMINI_API_KEY');
+    err.code = 'MISSING_GEMINI_API_KEY';
+    throw err;
   }
 
-  const primaryModel = model || process.env.GEMINI_MODEL || 'gemini-helium';
-  const fallbackModel = 'gemini-4-hydrogen';
-  const modelsToTry = primaryModel === fallbackModel ? [primaryModel] : [primaryModel, fallbackModel];
+  const normalizedSearchMode = String(searchMode || 'auto').trim().toLowerCase();
+  const primaryModel = String(model || process.env.GEMINI_MODEL || 'gemini-4-hydrogen').trim();
+  const candidateModels = [...new Set([
+    primaryModel,
+    'gemini-4-hydrogen',
+    'gemini-3.8-flash',
+    'gemini-3.5-flash-lite',
+    'gemini-helium',
+  ])].filter(Boolean);
 
-  const client = new GoogleGenAI({ apiKey });
-  const prompt = buildUserPrompt(stock);
-  const jsonOnlyPrompt = `${prompt}\n\n請直接輸出合法 JSON（必須包含 industry, dimensions, eps, kpis, moatSummary, structuralDiscountNote, keyRisks, verdict, investmentFit）。`;
+  const clientOptions = { apiKey: cleanKey };
+  if (baseUrl) {
+    clientOptions.httpOptions = { baseUrl };
+  }
+  const client = new GoogleGenAI(clientOptions);
+
+  const basePrompt = buildUserPrompt(stock);
+  const noSearchPrompt = buildNoSearchNote(basePrompt);
+  const jsonOnlySuffix = '\n\n請直接輸出合法 JSON（必須包含 industry, dimensions, eps, kpis, moatSummary, structuralDiscountNote, keyRisks, verdict, investmentFit）。';
+  // Disable the SDK's default 5x exponential backoff on 429 so our search circuit breaker
+  // and model fallback ladder respond immediately within LINE's reply window.
+  const noRetryOptions = { retries: { strategy: 'none' } };
 
   let interaction = null;
   let lastError = null;
+  let usedSearch = false;
+  let modelUsed = primaryModel;
+  let sawQuotaError = false;
 
-  for (const candidateModel of modelsToTry) {
-    try {
-      interaction = await client.interactions.create({
-        model: candidateModel,
-        store: false,
-        system_instruction: RATING_SYSTEM_INSTRUCTION,
-        input: prompt,
-        tools: [{ type: 'google_search' }],
-        response_format: {
-          type: 'text',
-          mime_type: 'application/json',
-          schema: STOCK_RATING_SCHEMA,
-        },
-      });
-      break;
-    } catch (err) {
-      lastError = err;
-      const msg = String(err?.message || 'unknown error').slice(0, 180);
-      console.warn(`[geminiRater] ${candidateModel} structured+search failed (${msg}), retrying search-only JSON prompt`);
+  const canAttemptSearch = () =>
+    normalizedSearchMode === 'true' ||
+    (normalizedSearchMode !== 'false' && Date.now() >= searchBlockedUntil);
+
+  for (const candidateModel of candidateModels) {
+    const trySearchNow = canAttemptSearch();
+
+    // Attempt 1: With Google Search grounding + strict JSON schema (Paid Tier path)
+    if (trySearchNow) {
       try {
         interaction = await client.interactions.create({
           model: candidateModel,
           store: false,
           system_instruction: RATING_SYSTEM_INSTRUCTION,
-          input: jsonOnlyPrompt,
+          input: basePrompt,
           tools: [{ type: 'google_search' }],
-        });
+          response_format: {
+            type: 'text',
+            mime_type: 'application/json',
+            schema: STOCK_RATING_SCHEMA,
+          },
+        }, noRetryOptions);
+        usedSearch = true;
+        modelUsed = candidateModel;
         break;
-      } catch (err2) {
-        lastError = err2;
-        const msg2 = String(err2?.message || 'unknown error').slice(0, 180);
-        console.warn(`[geminiRater] ${candidateModel} search-only JSON failed (${msg2})`);
+      } catch (err) {
+        if (isAuthError(err)) {
+          const authErr = new Error(String(err?.message || 'Gemini API authentication failed').slice(0, 220));
+          authErr.code = 'GEMINI_AUTH_ERROR';
+          throw authErr;
+        }
+        lastError = err;
+        if (isQuotaOrRateLimitError(err)) sawQuotaError = true;
+        const msg = String(err?.message || 'unknown error').slice(0, 180);
+        console.warn(`[geminiRater] ${candidateModel} search+schema failed (${msg})`);
+
+        if (isSearchUnavailableError(err) && normalizedSearchMode === 'auto') {
+          searchBlockedUntil = Date.now() + SEARCH_CIRCUIT_TTL_MS;
+          console.warn('[geminiRater] Tripping google_search circuit breaker for 1h (Free Tier fallback)');
+        }
       }
+    }
+
+    // Attempt 2: Without tools (Free Tier safe) + strict JSON schema
+    try {
+      interaction = await client.interactions.create({
+        model: candidateModel,
+        store: false,
+        system_instruction: RATING_SYSTEM_INSTRUCTION,
+        input: noSearchPrompt,
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: STOCK_RATING_SCHEMA,
+        },
+      }, noRetryOptions);
+      usedSearch = false;
+      modelUsed = candidateModel;
+      break;
+    } catch (err) {
+      if (isAuthError(err)) {
+        const authErr = new Error(String(err?.message || 'Gemini API authentication failed').slice(0, 220));
+        authErr.code = 'GEMINI_AUTH_ERROR';
+        throw authErr;
+      }
+      lastError = err;
+      if (isQuotaOrRateLimitError(err)) {
+        sawQuotaError = true;
+        const msg = String(err?.message || 'unknown error').slice(0, 180);
+        console.warn(`[geminiRater] ${candidateModel} quota exceeded without search (${msg}), trying next model`);
+        continue;
+      }
+      const msg = String(err?.message || 'unknown error').slice(0, 180);
+      console.warn(`[geminiRater] ${candidateModel} schema-only failed (${msg}), retrying JSON prompt`);
+    }
+
+    // Attempt 3: Without tools + JSON-only prompt (for models rejecting strict response_format)
+    try {
+      interaction = await client.interactions.create({
+        model: candidateModel,
+        store: false,
+        system_instruction: RATING_SYSTEM_INSTRUCTION,
+        input: `${noSearchPrompt}${jsonOnlySuffix}`,
+      }, noRetryOptions);
+      usedSearch = false;
+      modelUsed = candidateModel;
+      break;
+    } catch (err) {
+      if (isAuthError(err)) {
+        const authErr = new Error(String(err?.message || 'Gemini API authentication failed').slice(0, 220));
+        authErr.code = 'GEMINI_AUTH_ERROR';
+        throw authErr;
+      }
+      lastError = err;
+      if (isQuotaOrRateLimitError(err)) sawQuotaError = true;
+      const msg = String(err?.message || 'unknown error').slice(0, 180);
+      console.warn(`[geminiRater] ${candidateModel} json-only failed (${msg})`);
     }
   }
 
   if (!interaction) {
-    throw lastError || new Error('Gemini rating failed across all candidate models');
+    const finalErr = lastError || new Error('Gemini rating failed across all candidate models');
+    if (sawQuotaError || isQuotaOrRateLimitError(finalErr)) {
+      finalErr.code = 'GEMINI_QUOTA_EXCEEDED';
+    }
+    throw finalErr;
   }
 
   const parsed = extractJsonObject(interaction.output_text);
   return {
     ...parsed,
-    sources: extractSearchSources(interaction),
+    searchGrounded: Boolean(usedSearch),
+    modelUsed,
+    sources: usedSearch ? extractSearchSources(interaction) : [],
   };
 }
 
