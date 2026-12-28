@@ -444,6 +444,16 @@
             </tbody>
           </table>
         </div>
+        <div class="guide-step">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <h3 style="margin:0;">近期 Webhook 診斷紀錄</h3>
+            <button class="btn-copy" id="refreshDiagBtn" type="button">重新整理</button>
+          </div>
+          <p style="margin:6px 0;color:#64748b;">顯示最近 20 筆非機密系統事件（不含金鑰或使用者 ID），方便確認 LINE 訊息是否順利送達。</p>
+          <div id="diagList" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;font-size:12px;color:#334155;max-height:180px;overflow-y:auto;">
+            載入中…
+          </div>
+        </div>
       </div>
     </section>
   </main>
@@ -682,7 +692,36 @@
       }
     });
 
+    async function loadDiagnostics() {
+      const box = document.getElementById('diagList');
+      if (!box) return;
+      try {
+        const res = await fetch('/api/diagnostics');
+        const data = await res.json();
+        const events = Array.isArray(data.events) ? data.events : [];
+        if (events.length === 0) {
+          box.innerHTML = '<div style="color:#64748b;">尚無 Webhook 事件紀錄。請在 LINE 後台按 Verify 或對 Bot 傳送訊息後再重新整理。</div>';
+          return;
+        }
+        box.innerHTML = events.map((ev) => {
+          const ts = new Date(ev.time).toLocaleTimeString('zh-TW', { hour12: false });
+          const badge = ev.ok
+            ? '<span style="color:#0f766e;font-weight:700;">OK</span>'
+            : '<span style="color:#b91c1c;font-weight:700;">ERR</span>';
+          return `<div style="padding:4px 0;border-bottom:1px dashed #e2e8f0;">
+            <span>[${esc(ts)}]</span> ${badge} <strong>${esc(ev.stage)}</strong>
+            ${ev.detail ? `<span style="color:#64748b;"> — ${esc(ev.detail)}</span>` : ''}
+          </div>`;
+        }).join('');
+      } catch (err) {
+        box.textContent = `載入診斷紀錄失敗：${err.message}`;
+      }
+    }
+
+    document.getElementById('refreshDiagBtn')?.addEventListener('click', loadDiagnostics);
+
     loadStatus();
+    loadDiagnostics();
   </script>
 </body>
 </html>

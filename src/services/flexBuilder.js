@@ -47,7 +47,7 @@ function buildScoreBarRow(dim, barColor) {
         contents: [
           {
             type: 'text',
-            text: `${dim.label}${dim.inverse ? '（高=安全）' : ''}`,
+            text: `${dim.label || '指標'}${dim.inverse ? '（高=安全）' : ''}`,
             size: 'xs',
             color: '#334155',
             flex: 5,
@@ -274,14 +274,14 @@ function buildSingleBubble(rating, baseUrl = '', compactForCarousel = false) {
           contents: [
             {
               type: 'text',
-              text: `${stock.marketLabel} ${stock.ticker}`,
+              text: `${stock.marketLabel || '台股'} ${stock.ticker || '—'}`,
               size: 'xs',
               color: '#E2E8F0',
               flex: 3,
             },
             {
               type: 'text',
-              text: `${tier.code} 級`,
+              text: `${tier.code || '—'} 級`,
               size: 'xs',
               weight: 'bold',
               color: '#FFFFFF',
@@ -293,12 +293,12 @@ function buildSingleBubble(rating, baseUrl = '', compactForCarousel = false) {
         {
           type: 'box',
           layout: 'horizontal',
-          alignItems: 'baseline',
+          alignItems: 'flex-end',
           margin: 'sm',
           contents: [
             {
               type: 'text',
-              text: stock.name,
+              text: stock.name || stock.ticker || '—',
               size: 'xl',
               weight: 'bold',
               color: '#FFFFFF',
@@ -307,7 +307,7 @@ function buildSingleBubble(rating, baseUrl = '', compactForCarousel = false) {
             },
             {
               type: 'text',
-              text: `${rating.totalScore}`,
+              text: `${rating.totalScore ?? 0}`,
               size: '3xl',
               weight: 'bold',
               color: '#FFFFFF',
@@ -392,7 +392,7 @@ export function buildPkCarouselFlexMessage(pkResult, baseUrl = '') {
         },
         {
           type: 'text',
-          text: dim.shortLabel,
+          text: dim.shortLabel || '—',
           size: 'xs',
           color: '#64748B',
           flex: 3,
@@ -434,6 +434,9 @@ export function buildPkCarouselFlexMessage(pkResult, baseUrl = '') {
     margin: overviewFooter.length > 0 ? 'sm' : 'none',
   });
 
+  const nameA = stockA.stock.name || stockA.stock.ticker || '—';
+  const nameB = stockB.stock.name || stockB.stock.ticker || '—';
+
   const overviewBubble = {
     type: 'bubble',
     size: 'mega',
@@ -446,7 +449,7 @@ export function buildPkCarouselFlexMessage(pkResult, baseUrl = '') {
         { type: 'text', text: '台股雙雄 PK 評級對決', size: 'xs', color: '#94A3B8' },
         {
           type: 'text',
-          text: `${stockA.stock.name} vs ${stockB.stock.name}`,
+          text: `${nameA} vs ${nameB}`,
           size: 'lg',
           weight: 'bold',
           color: '#FFFFFF',
@@ -456,7 +459,7 @@ export function buildPkCarouselFlexMessage(pkResult, baseUrl = '') {
         {
           type: 'text',
           text: winner
-            ? `總分領先：${winner.stock.name}（+${Math.abs(stockA.totalScore - stockB.totalScore)} 分）`
+            ? `總分領先：${winner.stock.name || winner.stock.ticker || '—'}（+${Math.abs(stockA.totalScore - stockB.totalScore)} 分）`
             : '兩檔總分平手',
           size: 'xs',
           color: '#38BDF8',
@@ -481,9 +484,9 @@ export function buildPkCarouselFlexMessage(pkResult, baseUrl = '') {
               cornerRadius: 'md',
               paddingAll: 'sm',
               contents: [
-                { type: 'text', text: stockA.stock.ticker, size: 'xxs', color: '#0F766E', align: 'center' },
-                { type: 'text', text: `${stockA.totalScore} 分`, size: 'xl', weight: 'bold', color: '#0F766E', align: 'center' },
-                { type: 'text', text: `Tier ${stockA.tier.code}`, size: 'xxs', color: '#334155', align: 'center' },
+                { type: 'text', text: stockA.stock.ticker || '—', size: 'xxs', color: '#0F766E', align: 'center' },
+                { type: 'text', text: `${stockA.totalScore ?? 0} 分`, size: 'xl', weight: 'bold', color: '#0F766E', align: 'center' },
+                { type: 'text', text: `Tier ${stockA.tier.code || '—'}`, size: 'xxs', color: '#334155', align: 'center' },
               ],
             },
             {
@@ -495,9 +498,9 @@ export function buildPkCarouselFlexMessage(pkResult, baseUrl = '') {
               paddingAll: 'sm',
               margin: 'sm',
               contents: [
-                { type: 'text', text: stockB.stock.ticker, size: 'xxs', color: '#1D4ED8', align: 'center' },
-                { type: 'text', text: `${stockB.totalScore} 分`, size: 'xl', weight: 'bold', color: '#1D4ED8', align: 'center' },
-                { type: 'text', text: `Tier ${stockB.tier.code}`, size: 'xxs', color: '#334155', align: 'center' },
+                { type: 'text', text: stockB.stock.ticker || '—', size: 'xxs', color: '#1D4ED8', align: 'center' },
+                { type: 'text', text: `${stockB.totalScore ?? 0} 分`, size: 'xl', weight: 'bold', color: '#1D4ED8', align: 'center' },
+                { type: 'text', text: `Tier ${stockB.tier.code || '—'}`, size: 'xxs', color: '#334155', align: 'center' },
               ],
             },
           ],
@@ -533,7 +536,7 @@ export function buildPkCarouselFlexMessage(pkResult, baseUrl = '') {
 
   return {
     type: 'flex',
-    altText: `雙雄 PK：${stockA.stock.name}(${stockA.totalScore}分) vs ${stockB.stock.name}(${stockB.totalScore}分)`,
+    altText: `雙雄 PK：${nameA}(${stockA.totalScore}分) vs ${nameB}(${stockB.totalScore}分)`,
     contents: {
       type: 'carousel',
       contents: [
@@ -635,3 +638,49 @@ export function buildRubricFlexMessage() {
     quickReply: buildQuickReply(),
   };
 }
+
+/**
+ * Plain-text fallback summary for LINE if a Flex Message is ever rejected.
+ * Supports both single-stock rating objects and PK comparison payloads.
+ */
+export function buildPlainTextSummary(payload, baseUrl = '') {
+  const safeBase = String(baseUrl || '').replace(/\/+$/, '');
+  if (payload?.type === 'pk' && payload.stockA && payload.stockB) {
+    const a = payload.stockA;
+    const b = payload.stockB;
+    const pkUrl = safeBase ? ensureSafeUri(encodeReportPayload({ type: 'pk', ...payload }, safeBase, 950).url) : null;
+    const lines = [
+      `【台股雙雄 PK】${a.stock.name}(${a.stock.ticker}) vs ${b.stock.name}(${b.stock.ticker})`,
+      `• ${a.stock.name}：${a.totalScore}/100（${a.tier.label}，目標 ${a.tier.peLow}x~${a.tier.peHigh}x）`,
+      `• ${b.stock.name}：${b.totalScore}/100（${b.tier.label}，目標 ${b.tier.peLow}x~${b.tier.peHigh}x）`,
+      '',
+      ...DIMENSIONS.map((d, idx) => `• ${d.shortLabel}：${a.dimensions[idx]?.score ?? 0} vs ${b.dimensions[idx]?.score ?? 0}`),
+    ];
+    if (payload.summary) lines.push('', payload.summary);
+    if (pkUrl) lines.push('', `互動雷達圖與試算：${pkUrl}`);
+    lines.push('', DISCLAIMER);
+    return lines.join('\n').slice(0, 4900);
+  }
+
+  const r = payload;
+  if (!r?.stock) return DISCLAIMER;
+  const reportUrl = safeBase ? ensureSafeUri(encodeReportPayload({ type: 'single', ...r }, safeBase, 950).url) : null;
+  const fairRange =
+    r.valuation?.fairValueLow !== null && r.valuation?.fairValueHigh !== null
+      ? `${fmtNum(r.valuation.fairValueLow)} ~ ${fmtNum(r.valuation.fairValueHigh)} 元（${fmtSignedPct(r.valuation.upsideLowPct)} ~ ${fmtSignedPct(r.valuation.upsideHighPct)}）`
+      : '資料不足';
+  const lines = [
+    `【${r.stock.marketLabel || '台股'} ${r.stock.ticker} ${r.stock.name}】${r.totalScore}/100（${r.tier.label}）`,
+    `收盤價：${fmtNum(r.stock.closePrice, ' 元')}｜目前 P/E：${fmtNum(r.stock.peRatio, 'x')}｜目標：${r.tier.peLow}x~${r.tier.peHigh}x`,
+    `表定合理價：${fairRange}`,
+    `基準 EPS：${fmtNum(r.valuation?.eps, ' 元')}（${r.valuation?.epsType === 'forward' ? '法人預估' : r.valuation?.epsType === 'ttm_fallback' ? 'TTM 退回值' : '無'}）`,
+    '',
+    ...(r.dimensions || []).map((d) => `• ${d.label}：${d.score}/20（${d.bracketLabel}）${truncate(d.evidence, 40)}`),
+  ];
+  if (r.verdict) lines.push('', `短評：${truncate(r.verdict, 160)}`);
+  if (r.valuation?.structuralDiscountNote) lines.push(`⚠ ${truncate(r.valuation.structuralDiscountNote, 120)}`);
+  if (reportUrl) lines.push('', `互動雷達圖與試算：${reportUrl}`);
+  lines.push('', DISCLAIMER);
+  return lines.join('\n').slice(0, 4900);
+}
+

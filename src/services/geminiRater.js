@@ -1,7 +1,5 @@
 import { GoogleGenAI } from '@google/genai';
 
-const DEFAULT_MODEL = process.env.GEMINI_MODEL || 'gemini-helium';
-
 export const RATING_SYSTEM_INSTRUCTION = `你是一位嚴謹的台股基本面研究分析師。請使用 Google Search 查詢最新公開財報（MOPS/法說會）、市場市佔率、競爭護城河、風險與 FactSet／法人共識 Forward EPS，並嚴格依照以下標準化評分表與量化錨點進行評分（每項 0–20 的整數，絕不編造數字；查無資料請填 null 並在 evidence 中說明）。
 
 ## Table 1 — 五大維度企業競爭力評級表（各 0–20 分）
@@ -213,38 +211,60 @@ function extractSearchSources(interaction) {
   return sources;
 }
 
-export async function rateStockWithGemini(stock, { apiKey = process.env.GEMINI_API_KEY, model = DEFAULT_MODEL } = {}) {
+export async function rateStockWithGemini(stock, { apiKey = process.env.GEMINI_API_KEY, model } = {}) {
   if (!apiKey) {
     throw new Error('MISSING_GEMINI_API_KEY');
   }
 
+  const primaryModel = model || process.env.GEMINI_MODEL || 'gemini-helium';
+  const fallbackModel = 'gemini-4-hydrogen';
+  const modelsToTry = primaryModel === fallbackModel ? [primaryModel] : [primaryModel, fallbackModel];
+
   const client = new GoogleGenAI({ apiKey });
   const prompt = buildUserPrompt(stock);
+  const jsonOnlyPrompt = `${prompt}\n\n請直接輸出合法 JSON（必須包含 industry, dimensions, eps, kpis, moatSummary, structuralDiscountNote, keyRisks, verdict, investmentFit）。`;
 
-  let interaction;
-  try {
-    interaction = await client.interactions.create({
-      model,
-      store: false,
-      system_instruction: RATING_SYSTEM_INSTRUCTION,
-      input: prompt,
-      tools: [{ type: 'google_search' }],
-      response_format: {
-        type: 'text',
-        mime_type: 'application/json',
-        schema: STOCK_RATING_SCHEMA,
-      },
-    });
-  } catch (err) {
-    // Fallback for models where combined google_search + strict response_format isn't supported.
-    console.warn(`[geminiRater] structured+search failed (${err.message}), retrying search-only JSON prompt`);
-    interaction = await client.interactions.create({
-      model,
-      store: false,
-      system_instruction: RATING_SYSTEM_INSTRUCTION,
-      input: `${prompt}\n\n請直接輸出合法 JSON（必須包含 industry, dimensions, eps, kpis, moatSummary, structuralDiscountNote, keyRisks, verdict, investmentFit）。`,
-      tools: [{ type: 'google_search' }],
-    });
+  let interaction = null;
+  let lastError = null;
+
+  for (const candidateModel of modelsToTry) {
+    try {
+      interaction = await client.interactions.create({
+        model: candidateModel,
+        store: false,
+        system_instruction: RATING_SYSTEM_INSTRUCTION,
+        input: prompt,
+        tools: [{ type: 'google_search' }],
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: STOCK_RATING_SCHEMA,
+        },
+      });
+      break;
+    } catch (err) {
+      lastError = err;
+      const msg = String(err?.message || 'unknown error').slice(0, 180);
+      console.warn(`[geminiRater] ${candidateModel} structured+search failed (${msg}), retrying search-only JSON prompt`);
+      try {
+        interaction = await client.interactions.create({
+          model: candidateModel,
+          store: false,
+          system_instruction: RATING_SYSTEM_INSTRUCTION,
+          input: jsonOnlyPrompt,
+          tools: [{ type: 'google_search' }],
+        });
+        break;
+      } catch (err2) {
+        lastError = err2;
+        const msg2 = String(err2?.message || 'unknown error').slice(0, 180);
+        console.warn(`[geminiRater] ${candidateModel} search-only JSON failed (${msg2})`);
+      }
+    }
+  }
+
+  if (!interaction) {
+    throw lastError || new Error('Gemini rating failed across all candidate models');
   }
 
   const parsed = extractJsonObject(interaction.output_text);

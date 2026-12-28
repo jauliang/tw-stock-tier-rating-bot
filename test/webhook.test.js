@@ -18,7 +18,7 @@ async function startTestServer(app) {
   };
 }
 
-test('health, status, report page, and webhook HMAC verification', async () => {
+test('health, status, GET /webhook, diagnostics, report page, and webhook HMAC verification', async () => {
   const prevSecret = process.env.LINE_CHANNEL_SECRET;
   const prevGemini = process.env.GEMINI_API_KEY;
   process.env.LINE_CHANNEL_SECRET = 'test_channel_secret_123';
@@ -45,13 +45,20 @@ test('health, status, report page, and webhook HMAC verification', async () => {
     const statusText = await statusRes.text();
     assert.ok(!statusText.includes('test_channel_secret_123'));
 
-    // 3. Report & index HTML pages served cleanly
+    // 3. GET /webhook returns helpful 200 JSON instead of Cannot GET
+    const getWebhookRes = await fetch(`${srv.baseUrl}/webhook`);
+    assert.equal(getWebhookRes.status, 200);
+    const getWebhookJson = await getWebhookRes.json();
+    assert.equal(getWebhookJson.ok, true);
+    assert.ok(getWebhookJson.message.includes('LINE'));
+
+    // 4. Report & index HTML pages served cleanly
     const indexRes = await fetch(`${srv.baseUrl}/`);
     assert.equal(indexRes.status, 200);
     const reportRes = await fetch(`${srv.baseUrl}/report`);
     assert.equal(reportRes.status, 200);
 
-    // 4. Invalid signature rejected with 401
+    // 5. Invalid signature rejected with 401
     const bodyStr = JSON.stringify({ events: [] });
     const badRes = await fetch(`${srv.baseUrl}/webhook`, {
       method: 'POST',
@@ -63,7 +70,7 @@ test('health, status, report page, and webhook HMAC verification', async () => {
     });
     assert.equal(badRes.status, 401);
 
-    // 5. Valid empty Verify webhook returns 200
+    // 6. Valid empty Verify webhook returns 200
     const verifyRes = await fetch(`${srv.baseUrl}/webhook`, {
       method: 'POST',
       headers: {
@@ -76,7 +83,17 @@ test('health, status, report page, and webhook HMAC verification', async () => {
     const verifyJson = await verifyRes.json();
     assert.equal(verifyJson.received, 0);
 
-    // 6. Valid message webhook with non-canonical whitespace verifies exact raw bytes
+    // 7. Diagnostics records webhook_sig_invalid and webhook_verify without leaking secret
+    const diagRes = await fetch(`${srv.baseUrl}/api/diagnostics`);
+    assert.equal(diagRes.status, 200);
+    const diagText = await diagRes.text();
+    assert.ok(!diagText.includes('test_channel_secret_123'));
+    const diagJson = JSON.parse(diagText);
+    const stages = diagJson.events.map((e) => e.stage);
+    assert.ok(stages.includes('webhook_sig_invalid'), 'Expected webhook_sig_invalid in diagnostics');
+    assert.ok(stages.includes('webhook_verify'), 'Expected webhook_verify in diagnostics');
+
+    // 8. Valid message webhook with non-canonical whitespace verifies exact raw bytes
     const rawEventBody = '{  "events": [ { "type": "message", "webhookEventId": "ev-1", "message": { "type": "text", "text": "2330" } } ] }';
     const msgRes = await fetch(`${srv.baseUrl}/webhook`, {
       method: 'POST',
@@ -91,7 +108,7 @@ test('health, status, report page, and webhook HMAC verification', async () => {
     assert.equal(receivedEvents.length, 1);
     assert.equal(receivedEvents[0].message.text, '2330');
 
-    // 7. /api/analyze demo mode returns single result + decodable report URL
+    // 9. /api/analyze demo mode returns single result + decodable report URL
     const analyzeRes = await fetch(`${srv.baseUrl}/api/analyze`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
