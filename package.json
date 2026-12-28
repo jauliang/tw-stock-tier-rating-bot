@@ -1,0 +1,31 @@
+{
+  "name": "tw-stock-tier-rating-bot",
+  "version": "1.0.0",
+  "description": "台股五大維度企業競爭力評級 LINE Bot（支援單股評級、雙雄 PK、互動試算報告，可部署至 Render / Vercel）",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@google/genai": "^3.12.0",
+    "@vercel/functions": "^4.0.8",
+    "dotenv": "^16.4.7",
+    "express": "^5.3.0"
+  },
+  "keywords": [
+    "line-bot",
+    "taiwan-stock",
+    "twse",
+    "tpex",
+    "gemini",
+    "render",
+    "vercel"
+  ],
+  "license": "MIT"
+}

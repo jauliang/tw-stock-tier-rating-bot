@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>台股競爭力評級 LINE Bot — 設定與模擬測試台</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --teal: #0f766e;
+      --teal-soft: #ccfbf1;
+      --blue: #1d4ed8;
+      --blue-soft: #dbeafe;
+      --amber: #b45309;
+      --amber-soft: #fef3c7;
+      --red: #b91c1c;
+      --red-soft: #fee2e2;
+      --line: #06c755;
+      --chat-bg: #8cabd9;
+      --radius: 14px;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      font-size: 14px;
+    }
+    .topbar {
+      background: #0f172a;
+      color: #fff;
+      padding: 18px 20px;
+    }
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: -0.01em;
+    }
+    .brand p {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+    .dot.ok { background: #34d399; }
+    .dot.warn { background: #fbbf24; }
+    .container {
+      max-width: 1120px;
+      margin: 20px auto 40px;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .container { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .card-header h2 {
+      margin: 0;
+      font-size: 15px;
+    }
+    .card-body { padding: 16px 18px; }
+    .sim-banner {
+      background: var(--amber-soft);
+      color: var(--amber);
+      font-size: 12px;
+      padding: 8px 12px;
+      border-bottom: 1px solid #fde68a;
+      display: none;
+    }
+    .sim-banner.show { display: block; }
+    .chat-area {
+      background: var(--chat-bg);
+      min-height: 410px;
+      max-height: 540px;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 92%;
+    }
+    .msg-row.user { align-self: flex-end; align-items: flex-end; }
+    .msg-row.bot { align-self: flex-start; align-items: flex-start; width: 100%; max-width: 100%; }
+    .user-bubble {
+      background: #95ec69;
+      color: #0f172a;
+      padding: 9px 13px;
+      border-radius: 14px 4px 14px 14px;
+      font-size: 13px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+    .bot-text {
+      background: #fff;
+      color: var(--text);
+      padding: 10px 13px;
+      border-radius: 4px 14px 14px 14px;
+      font-size: 13px;
+      white-space: pre-wrap;
+      max-width: 92%;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+    .flex-card {
+      background: #fff;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.16);
+      width: 100%;
+      max-width: 340px;
+    }
+    .flex-carousel {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      width: 100%;
+      padding-bottom: 4px;
+    }
+    .flex-carousel .flex-card {
+      min-width: 280px;
+      max-width: 300px;
+      flex-shrink: 0;
+    }
+    .fc-head { padding: 14px 16px; color: #fff; }
+    .fc-meta { font-size: 12px; opacity: 0.9; display: flex; justify-content: space-between; }
+    .fc-title-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-top: 4px; }
+    .fc-title { font-size: 19px; font-weight: 700; }
+    .fc-score { font-size: 28px; font-weight: 800; line-height: 1; }
+    .fc-score small { font-size: 12px; font-weight: 400; opacity: 0.85; }
+    .fc-sub { font-size: 12px; opacity: 0.92; margin-top: 4px; }
+    .fc-body { padding: 12px 16px; font-size: 12px; }
+    .fc-grid2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: var(--surface-soft);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .fc-val-box {
+      border-radius: 8px;
+      padding: 9px 10px;
+      margin-top: 8px;
+    }
+    .fc-val-price { font-size: 15px; font-weight: 700; margin-top: 2px; }
+    .dim-item { margin-top: 8px; }
+    .dim-row { display: flex; justify-content: space-between; font-size: 12px; color: #334155; }
+    .bar-bg { height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden; margin-top: 3px; }
+    .bar-fill { height: 100%; border-radius: 3px; }
+    .dim-ev { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .fc-footer {
+      padding: 10px 14px 12px;
+      background: var(--surface-soft);
+      border-top: 1px solid var(--border);
+    }
+    .btn-report {
+      display: block;
+      width: 100%;
+      text-align: center;
+      text-decoration: none;
+      color: #fff;
+      font-weight: 600;
+      font-size: 13px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      margin-bottom: 6px;
+    }
+    .disclaimer { font-size: 12px; color: #64748b; }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px 14px 6px;
+      background: var(--surface-soft);
+      border-top: 1px solid var(--border);
+    }
+    .chip {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: #334155;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .chip:hover { border-color: var(--teal); color: var(--teal); }
+    .chat-form {
+      display: flex;
+      gap: 8px;
+      padding: 10px 14px 14px;
+      background: var(--surface-soft);
+    }
+    .chat-form input {
+      flex: 1;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 9px 14px;
+      font-size: 13px;
+      outline: none;
+    }
+    .chat-form input:focus { border-color: var(--teal); }
+    .btn-send {
+      border: none;
+      background: var(--line);
+      color: #fff;
+      font-weight: 700;
+      padding: 9px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .btn-send:disabled { opacity: 0.6; cursor: not-allowed; }
+    .webhook-box {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-top: 8px;
+    }
+    .webhook-box code {
+      flex: 1;
+      background: #0f172a;
+      color: #38bdf8;
+      padding: 9px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      word-break: break-all;
+    }
+    .btn-copy {
+      border: 1px solid var(--border);
+      background: #fff;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-copy:hover { background: var(--surface-soft); }
+    .checklist {
+      list-style: none;
+      padding: 0;
+      margin: 10px 0 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .checklist li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+    }
+    .pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .pill.ok { background: var(--teal-soft); color: var(--teal); }
+    .pill.miss { background: var(--amber-soft); color: var(--amber); }
+    .guide-step {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .guide-step h3 { margin: 0 0 6px; font-size: 14px; }
+    .guide-step p, .guide-step li { font-size: 12px; color: #334155; }
+    .guide-step ol { padding-left: 18px; margin: 6px 0 0; }
+    .env-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 12px;
+    }
+    .env-table th, .env-table td {
+      text-align: left;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .env-table th { color: var(--muted); font-weight: 600; }
+    code.inline {
+      background: #e2e8f0;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+    .pk-row {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr 1fr;
+      align-items: center;
+      padding: 4px 0;
+      border-bottom: 1px dashed #e2e8f0;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <h1>台股競爭力評級 LINE Bot</h1>
+        <p>五大維度評分 × 目標本益比定價｜單股與雙雄 PK｜免登入、免資料庫</p>
+      </div>
+      <div class="badges" id="statusBadges">
+        <span class="badge"><span class="dot"></span>載入狀態中…</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <div class="card-header">
+        <h2>LINE 聊天室模擬器</h2>
+        <span class="pill ok" id="modeBadge">檢測中</span>
+      </div>
+      <div class="sim-banner" id="demoBanner">
+        目前尚未設定 <code class="inline">GEMINI_API_KEY</code>，模擬器將結合真實 TWSE/TPEx 行情（若可連線）與<strong>明確標註的展示範例評分</strong>供你預覽卡片與互動試算頁。
+      </div>
+      <div class="chat-area" id="chatArea">
+        <div class="msg-row bot">
+          <div class="bot-text">歡迎試用！輸入台股代號或名稱（如 <b>2330</b>、<b>台積電</b>）進行單股評級，或輸入 <b>台燿 vs 聯茂</b> 體驗雙雄 PK 卡片。</div>
+        </div>
+      </div>
+      <div class="chips">
+        <button class="chip" data-q="2330">2330 台積電</button>
+        <button class="chip" data-q="6669">6669 緯穎</button>
+        <button class="chip" data-q="台燿 vs 聯茂">台燿 vs 聯茂</button>
+        <button class="chip" data-q="評分標準">評分標準</button>
+        <button class="chip" data-q="說明">使用說明</button>
+      </div>
+      <form class="chat-form" id="chatForm">
+        <input id="chatInput" type="text" placeholder="輸入代號、股名，或「A vs B」..." autocomplete="off" />
+        <button class="btn-send" id="sendBtn" type="submit">送出</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>部署與 LINE Webhook 連線設定</h2>
+      </div>
+      <div class="card-body">
+        <div style="font-size:12px;color:#475569;">Webhook URL（貼到 LINE Developers Console）：</div>
+        <div class="webhook-box">
+          <code id="webhookUrl">載入中…</code>
+          <button class="btn-copy" id="copyBtn" type="button">複製</button>
+        </div>
+
+        <ul class="checklist" id="configChecklist">
+          <li><span>LINE Channel Secret</span><span class="pill miss">—</span></li>
+          <li><span>LINE Channel Access Token</span><span class="pill miss">—</span></li>
+          <li><span>Gemini API Key</span><span class="pill miss">—</span></li>
+        </ul>
+
+        <div class="guide-step">
+          <h3>Render（免費 Blueprint）</h3>
+          <ol>
+            <li>登入 Render → <b>New +</b> → <b>Blueprint</b>，選取本 GitHub Repo。</li>
+            <li>系統會自動讀取 <code class="inline">render.yaml</code>。</li>
+            <li>填入環境變數 <code class="inline">LINE_CHANNEL_SECRET</code>、<code class="inline">LINE_CHANNEL_ACCESS_TOKEN</code>、<code class="inline">GEMINI_API_KEY</code>。</li>
+            <li>部署完成後把上線網址加上 <code class="inline">/webhook</code> 貼回 LINE 後台並按 Verify。</li>
+          </ol>
+        </div>
+
+        <div class="guide-step">
+          <h3>Vercel（匯入 GitHub Repo）</h3>
+          <ol>
+            <li>登入 Vercel → <b>Add New Project</b>，匯入本 GitHub Repo。</li>
+            <li><code class="inline">vercel.json</code> 已預設 <code class="inline">maxDuration: 60</code> 與 API Rewrite。</li>
+            <li>在 Environment Variables 填入下方必要金鑰後部署。</li>
+          </ol>
+        </div>
+
+        <div class="guide-step">
+          <h3>必要環境變數</h3>
+          <table class="env-table">
+            <thead>
+              <tr><th>變數名稱</th><th>用途</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code class="inline">LINE_CHANNEL_SECRET</code></td><td>驗證 Webhook 簽章</td></tr>
+              <tr><td><code class="inline">LINE_CHANNEL_ACCESS_TOKEN</code></td><td>傳送 Loading 與 Flex 卡片</td></tr>
+              <tr><td><code class="inline">GEMINI_API_KEY</code></td><td>Google Search 核實財報與 AI 評分</td></tr>
+              <tr><td><code class="inline">GEMINI_MODEL</code></td><td>選填，預設 <code class="inline">gemini-helium</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const chatArea = document.getElementById('chatArea');
+    const chatForm = document.getElementById('chatForm');
+    const chatInput = document.getElementById('chatInput');
+    const sendBtn = document.getElementById('sendBtn');
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+      }[c]));
+    }
+
+    function fmtNum(v, suffix = '') {
+      if (v === null || v === undefined || Number.isNaN(Number(v))) return '—';
+      return `${Number(v).toFixed(2).replace(/\.00$/, '')}${suffix}`;
+    }
+
+    function fmtPct(v) {
+      if (v === null || v === undefined || Number.isNaN(Number(v))) return '—';
+      const n = Number(v);
+      return `${n >= 0 ? '+' : ''}${n.toFixed(1)}%`;
+    }
+
+    function appendUser(text) {
+      const row = document.createElement('div');
+      row.className = 'msg-row user';
+      row.innerHTML = `<div class="user-bubble">${esc(text)}</div>`;
+      chatArea.appendChild(row);
+      chatArea.scrollTop = chatArea.scrollHeight;
+    }
+
+    function appendBotHtml(html) {
+      const row = document.createElement('div');
+      row.className = 'msg-row bot';
+      row.innerHTML = html;
+      chatArea.appendChild(row);
+      chatArea.scrollTop = chatArea.scrollHeight;
+      return row;
+    }
+
+    function renderSingleCard(r, reportUrl, showButton = true) {
+      const color = r.tier?.color || '#0f172a';
+      const bg = r.tier?.bg || '#f1f5f9';
+      const v = r.valuation || {};
+      const dimsHtml = (r.dimensions || []).map((d) => {
+        const pct = Math.max(4, Math.round((d.score / 20) * 100));
+        return `
+          <div class="dim-item">
+            <div class="dim-row">
+              <span>${esc(d.label)}${d.inverse ? '（高=安全）' : ''}</span>
+              <strong>${d.score}/20</strong>
+            </div>
+            <div class="bar-bg"><div class="bar-fill" style="width:${pct}%;background:${color}"></div></div>
+            <div class="dim-ev">${esc(d.bracketLabel)}｜${esc(d.evidence)}</div>
+          </div>`;
+      }).join('');
+
+      const fair = v.fairValueLow !== null && v.fairValueHigh !== null
+        ? `${fmtNum(v.fairValueLow)} ~ ${fmtNum(v.fairValueHigh)} 元`
+        : '資料不足';
+      const up = v.upsideLowPct !== null && v.upsideHighPct !== null
+        ? `${fmtPct(v.upsideLowPct)} ~ ${fmtPct(v.upsideHighPct)}`
+        : '—';
+
+      return `
+        <div class="flex-card">
+          <div class="fc-head" style="background:${color}">
+            <div class="fc-meta">
+              <span>${esc(r.stock.marketLabel)} ${esc(r.stock.ticker)}</span>
+              <strong>${esc(r.tier.code)} 級</strong>
+            </div>
+            <div class="fc-title-row">
+              <div class="fc-title">${esc(r.stock.name)}</div>
+              <div class="fc-score">${r.totalScore}<small>/100</small></div>
+            </div>
+            <div class="fc-sub">${esc(r.tier.label)}｜目標 ${r.tier.peLow}x ~ ${r.tier.peHigh}x</div>
+          </div>
+          <div class="fc-body">
+            <div class="fc-grid2">
+              <div><div style="color:#64748b">收盤價</div><strong>${fmtNum(r.stock.closePrice, ' 元')}</strong><div style="color:#94a3b8">${esc(r.stock.priceDate)}</div></div>
+              <div><div style="color:#64748b">目前本益比</div><strong>${fmtNum(r.stock.peRatio, 'x')}</strong><div style="color:${color}">目標 ${r.tier.peLow}x~${r.tier.peHigh}x</div></div>
+            </div>
+            <div class="fc-val-box" style="background:${bg}">
+              <div style="display:flex;justify-content:space-between;color:#334155">
+                <span>表定合理價</span><strong>${esc(up)}</strong>
+              </div>
+              <div class="fc-val-price">${esc(fair)}</div>
+              <div style="color:#475569;margin-top:2px;">基準 EPS：${fmtNum(v.eps, ' 元')}（${v.epsType === 'forward' ? '法人預估' : v.epsType === 'ttm_fallback' ? 'TTM 退回值' : '無'}）</div>
+            </div>
+            ${dimsHtml}
+            ${r.verdict ? `<p style="margin:10px 0 0;color:#1e293b;"><strong>短評：</strong>${esc(r.verdict)}</p>` : ''}
+            ${v.structuralDiscountNote ? `<p style="margin:6px 0 0;color:#92400e;">⚠ ${esc(v.structuralDiscountNote)}</p>` : ''}
+          </div>
+          <div class="fc-footer">
+            ${showButton && reportUrl ? `<a class="btn-report" style="background:${color}" href="${esc(reportUrl)}" target="_blank" rel="noopener">開啟雷達圖與 EPS×P/E 試算</a>` : ''}
+            <div class="disclaimer">${r.isDemo ? '【展示模式範例】' : ''}${esc(r.disclaimer)}</div>
+          </div>
+        </div>`;
+    }
+
+    function renderPkCards(pk) {
+      const a = pk.stockA;
+      const b = pk.stockB;
+      const rows = a.dimensions.map((d, idx) => {
+        const sb = b.dimensions[idx]?.score ?? 0;
+        return `<div class="pk-row">
+          <strong style="color:${d.score > sb ? '#0f766e' : '#334155'}">${d.score}</strong>
+          <span style="text-align:center;color:#64748b">${esc(d.shortLabel)}</span>
+          <strong style="text-align:right;color:${sb > d.score ? '#1d4ed8' : '#334155'}">${sb}</strong>
+        </div>`;
+      }).join('');
+
+      const overview = `
+        <div class="flex-card">
+          <div class="fc-head" style="background:#0f172a">
+            <div class="fc-meta"><span>台股雙雄 PK</span><strong>比較總覽</strong></div>
+            <div class="fc-title" style="margin-top:4px;font-size:17px;">${esc(a.stock.name)} vs ${esc(b.stock.name)}</div>
+          </div>
+          <div class="fc-body">
+            <div class="fc-grid2" style="background:#fff;padding:0;margin-bottom:8px;">
+              <div style="background:#f0fdfa;padding:8px;border-radius:8px;text-align:center;">
+                <div style="color:#0f766e">${esc(a.stock.ticker)}</div>
+                <div style="font-size:20px;font-weight:800;color:#0f766e">${a.totalScore} 分</div>
+                <div>Tier ${esc(a.tier.code)}</div>
+              </div>
+              <div style="background:#eff6ff;padding:8px;border-radius:8px;text-align:center;">
+                <div style="color:#1d4ed8">${esc(b.stock.ticker)}</div>
+                <div style="font-size:20px;font-weight:800;color:#1d4ed8">${b.totalScore} 分</div>
+                <div>Tier ${esc(b.tier.code)}</div>
+              </div>
+            </div>
+            ${rows}
+            <p style="margin:10px 0 0;color:#334155;">${esc(pk.summary)}</p>
+          </div>
+          <div class="fc-footer">
+            ${pk.reportUrl ? `<a class="btn-report" style="background:#0f172a" href="${esc(pk.reportUrl)}" target="_blank" rel="noopener">開啟雙雄疊加雷達圖與試算</a>` : ''}
+            <div class="disclaimer">${pk.isDemo ? '【展示模式範例】' : ''}${esc(pk.disclaimer)}</div>
+          </div>
+        </div>`;
+
+      return `<div class="flex-carousel">${overview}${renderSingleCard(a, '', false)}${renderSingleCard(b, '', false)}</div>`;
+    }
+
+    async function loadStatus() {
+      try {
+        const res = await fetch('/api/status');
+        const st = await res.json();
+        document.getElementById('webhookUrl').textContent = st.webhookUrl;
+
+        const badges = document.getElementById('statusBadges');
+        badges.innerHTML = `
+          <span class="badge"><span class="dot ${st.lineConfigured ? 'ok' : 'warn'}"></span>LINE ${st.lineConfigured ? '已設定' : '待設定'}</span>
+          <span class="badge"><span class="dot ${st.geminiConfigured ? 'ok' : 'warn'}"></span>Gemini ${st.geminiConfigured ? esc(st.geminiModel) : '展示模式'}</span>
+        `;
+
+        document.getElementById('configChecklist').innerHTML = `
+          <li><span>LINE Channel Secret</span><span class="pill ${st.lineSecretSet ? 'ok' : 'miss'}">${st.lineSecretSet ? '已設定' : '未設定'}</span></li>
+          <li><span>LINE Channel Access Token</span><span class="pill ${st.lineTokenSet ? 'ok' : 'miss'}">${st.lineTokenSet ? '已設定' : '未設定'}</span></li>
+          <li><span>Gemini API Key</span><span class="pill ${st.geminiConfigured ? 'ok' : 'miss'}">${st.geminiConfigured ? '已設定' : '未設定'}</span></li>
+        `;
+
+        const modeBadge = document.getElementById('modeBadge');
+        if (st.geminiConfigured) {
+          modeBadge.textContent = '即時 AI 連線';
+          modeBadge.className = 'pill ok';
+        } else {
+          modeBadge.textContent = '展示預覽模式';
+          modeBadge.className = 'pill miss';
+          document.getElementById('demoBanner').classList.add('show');
+        }
+      } catch {
+        document.getElementById('webhookUrl').textContent = `${location.origin}/webhook`;
+      }
+    }
+
+    async function sendQuery(text) {
+      const q = String(text || '').trim();
+      if (!q) return;
+      appendUser(q);
+      chatInput.value = '';
+      sendBtn.disabled = true;
+      const loadingRow = appendBotHtml('<div class="bot-text">正在查詢 TWSE / TPEx 行情與計算評級…</div>');
+
+      try {
+        const res = await fetch('/api/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: q, allowDemo: true }),
+        });
+        const data = await res.json();
+        loadingRow.remove();
+
+        if (!res.ok) {
+          appendBotHtml(`<div class="bot-text">⚠ ${esc(data.error || '查詢失敗')}</div>`);
+          return;
+        }
+        if (data.type === 'single') {
+          appendBotHtml(renderSingleCard(data, data.reportUrl, true));
+        } else if (data.type === 'pk') {
+          appendBotHtml(renderPkCards(data));
+        } else if (data.type === 'help') {
+          appendBotHtml(`<div class="bot-text"><b>可用指令</b>\n• 單股評級：2330 或 台積電\n• 強制重算：2330 重算\n• 雙雄 PK：台燿 vs 聯茂\n• 評分標準：輸入「評分標準」</div>`);
+        } else if (data.type === 'rubric') {
+          appendBotHtml(`<div class="bot-text"><b>五大維度（各 0–20 分，總分 100）</b>\n1. 產業鏈地位｜2. 產業成長性｜3. 企業護城河\n4. 財務商業模式｜5. 風險因子（越高越安全）\n\n<b>目標本益比區間</b>\n• 85–100：Tier S 夢幻企業（35x~40x）\n• 70–84：Tier A 頂級成長（25x~30x）\n• 55–69：Tier B 穩健優質（15x~20x）\n• 40–54：Tier C 一般企業（10x~15x）\n• &lt;40：Tier D 價值陷阱（5x~10x）</div>`);
+        }
+      } catch (err) {
+        loadingRow.remove();
+        appendBotHtml(`<div class="bot-text">⚠ 連線錯誤：${esc(err.message)}</div>`);
+      } finally {
+        sendBtn.disabled = false;
+      }
+    }
+
+    chatForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      sendQuery(chatInput.value);
+    });
+
+    document.querySelectorAll('.chip').forEach((btn) => {
+      btn.addEventListener('click', () => sendQuery(btn.dataset.q));
+    });
+
+    document.getElementById('copyBtn').addEventListener('click', async () => {
+      const text = document.getElementById('webhookUrl').textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+        const btn = document.getElementById('copyBtn');
+        btn.textContent = '已複製';
+        setTimeout(() => { btn.textContent = '複製'; }, 1500);
+      } catch {
+        // Ignore clipboard errors in non-secure contexts
+      }
+    });
+
+    loadStatus();
+  </script>
+</body>
+</html>
