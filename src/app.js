@@ -9,7 +9,7 @@ import {
   replyWithPushFallback,
 } from './services/lineClient.js';
 import { parseUserMessage } from './services/messageParser.js';
-import { lookupStockSnapshot } from './services/twStockData.js';
+import { lookupStockSnapshot, searchStocks } from './services/twStockData.js';
 import { analyzeSingleStock, analyzePkComparison } from './services/analyzer.js';
 import {
   buildSingleStockFlexMessage,
@@ -252,7 +252,8 @@ export function createApp({ eventHandler = handleLineEvent } = {}) {
     res.status(200).json({
       ok: true,
       message: 'LINE Webhook 端點運作正常，請將此網址貼至 LINE Developers Console（LINE 會以 POST 呼叫）。',
-      dashboardUrl: '/',
+      dashboardUrl: '/admin',
+      webAppUrl: '/',
     });
   });
 
@@ -331,6 +332,20 @@ export function createApp({ eventHandler = handleLineEvent } = {}) {
       baseUrl,
       rubric: { dimensions: DIMENSIONS, tiers: TIER_TABLE, disclaimer: DISCLAIMER },
     });
+  });
+
+  app.get('/api/stocks/search', async (req, res) => {
+    const q = String(req.query.q || '').trim();
+    if (!q) {
+      return res.json({ items: [] });
+    }
+    const limit = Math.max(1, Math.min(15, Number(req.query.limit) || 8));
+    try {
+      const items = await searchStocks(q, { limit });
+      return res.json({ items });
+    } catch {
+      return res.status(200).json({ items: [], degraded: true });
+    }
   });
 
   app.get('/api/stock/:query', async (req, res) => {
@@ -434,6 +449,10 @@ export function createApp({ eventHandler = handleLineEvent } = {}) {
                 : 500;
       return res.status(status).json({ error: err.message, code: err.code || 'INTERNAL_ERROR' });
     }
+  });
+
+  app.get('/admin', (_req, res) => {
+    res.sendFile(path.join(PUBLIC_DIR, 'admin.html'));
   });
 
   app.get('/report', (_req, res) => {

@@ -50,13 +50,41 @@ test('health, status, GET /webhook, diagnostics, report page, and webhook HMAC v
     assert.equal(getWebhookRes.status, 200);
     const getWebhookJson = await getWebhookRes.json();
     assert.equal(getWebhookJson.ok, true);
+    assert.equal(getWebhookJson.dashboardUrl, '/admin');
+    assert.equal(getWebhookJson.webAppUrl, '/');
     assert.ok(getWebhookJson.message.includes('LINE'));
 
-    // 4. Report & index HTML pages served cleanly
+    // 4. Public web app, admin, report, and shared static assets served cleanly
     const indexRes = await fetch(`${srv.baseUrl}/`);
     assert.equal(indexRes.status, 200);
+    const indexHtml = await indexRes.text();
+    assert.ok(indexHtml.includes('台股五大維度競爭力評級'));
+    assert.ok(indexHtml.includes('/js/reportRenderer.js'));
+
+    const adminRes = await fetch(`${srv.baseUrl}/admin`);
+    assert.equal(adminRes.status, 200);
+    const adminHtml = await adminRes.text();
+    assert.ok(adminHtml.includes('近期 Webhook 診斷紀錄'));
+
     const reportRes = await fetch(`${srv.baseUrl}/report`);
     assert.equal(reportRes.status, 200);
+
+    const cssRes = await fetch(`${srv.baseUrl}/styles.css`);
+    assert.equal(cssRes.status, 200);
+
+    const jsRes = await fetch(`${srv.baseUrl}/js/reportRenderer.js`);
+    assert.equal(jsRes.status, 200);
+
+    // 4b. Autocomplete search endpoint
+    const emptySearchRes = await fetch(`${srv.baseUrl}/api/stocks/search?q=`);
+    assert.equal(emptySearchRes.status, 200);
+    const emptySearchJson = await emptySearchRes.json();
+    assert.deepEqual(emptySearchJson.items, []);
+
+    const searchRes = await fetch(`${srv.baseUrl}/api/stocks/search?q=2330`);
+    assert.equal(searchRes.status, 200);
+    const searchJson = await searchRes.json();
+    assert.ok(Array.isArray(searchJson.items));
 
     // 5. Invalid signature rejected with 401
     const bodyStr = JSON.stringify({ events: [] });
@@ -120,6 +148,17 @@ test('health, status, GET /webhook, diagnostics, report page, and webhook HMAC v
     assert.equal(analyzeJson.isDemo, true);
     assert.equal(analyzeJson.stock.ticker, '2330');
     assert.ok(analyzeJson.reportUrl.includes('/report?'));
+
+    // 10. /api/pk demo mode returns pk result + decodable report URL
+    const pkRes = await fetch(`${srv.baseUrl}/api/pk`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ queryA: '6274', queryB: '6213', allowDemo: true }),
+    });
+    assert.equal(pkRes.status, 200);
+    const pkJson = await pkRes.json();
+    assert.equal(pkJson.type, 'pk');
+    assert.ok(pkJson.reportUrl.includes('/report?'));
   } finally {
     await srv.close();
     if (prevSecret === undefined) delete process.env.LINE_CHANNEL_SECRET;

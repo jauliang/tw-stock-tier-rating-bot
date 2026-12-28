@@ -1,12 +1,21 @@
-# 台股五大維度競爭力評級 LINE Bot (`tw-stock-tier-rating-bot`)
+# 台股五大維度競爭力評級：網頁版 × LINE Bot (`tw-stock-tier-rating-bot`)
 
-把 `tw-stock-tier-rating` 評級框架做成可一鍵部署到 **Render** 與 **Vercel** 的 LINE Bot。
+把 `tw-stock-tier-rating` 評級框架同時做成可分享給朋友的 **公開網頁版** 與可部署到 **Render** / **Vercel** 的 **LINE Bot**。
 
 - **免登入、免自選股、免資料庫**：每次查詢即時計算，並以壓縮網址參數產生互動報告頁。
 - **即時公開行情**：直接串接免費免金鑰的 **TWSE 上市** 與 **TPEx 上櫃** OpenAPI（收盤價、本益比、股價淨值比、殖利率、月營收 YoY、累計 EPS 與營益率）。
-- **AI 質化與法人預估**：使用官方 `@google/genai` **Interactions API**（預設 `gemini-helium`）搭配 **Google Search Grounding + Structured Output** 查詢最新法說會、毛利率、ROE、自由現金流、負債比與法人共識 Forward EPS；查無預估時自動退回 TTM EPS 並清楚標註。
-- **雙模式輸出**：支援 **單股評級卡片** 與 **雙雄 PK 三連輪播卡片**，點擊按鈕開啟手機友善的互動報告（內建 SVG 雷達圖、**EPS × P/E 試算滑桿**、**五維 What-If 微調**）。
-- **內建網頁模擬台**：打開 `/` 即可檢視環境設定狀態、複製 Webhook URL，並直接測試單股與雙雄 PK。
+- **AI 質化與法人預估**：使用官方 `@google/genai` **Interactions API**（預設 `gemini-4-hydrogen`）搭配 `GEMINI_ENABLE_SEARCH=auto` 與 Structured Output 查詢最新法說會、毛利率、ROE、自由現金流、負債比與法人共識 Forward EPS；查無預估時自動退回 TTM EPS 並清楚標註。
+- **雙模式輸出**：支援 **單股評級** 與 **雙雄 PK**，內建 SVG 雷達圖、**EPS × P/E 目標價試算滑桿**、**五維 What-If 微調** 與一鍵複製 / 分享到 LINE。
+
+## 主要頁面與端點
+
+| 路徑 | 用途 |
+| :--- | :--- |
+| `/` | **公開網頁版**（可直接分享給朋友；支援 `/?q=2330` 與 `/?pk=6274,6213` 深度連結、即時股票自動完成） |
+| `/report` | **互動分享報告頁**（支援 LINE 卡片壓縮參數 `?d=...`，朋友點開免重跑 AI 配額） |
+| `/webhook` | **LINE Messaging API Webhook**（`POST` 驗簽與事件處理、`GET` 狀態提示） |
+| `/admin` | **LINE Bot 管理後台**（部署環境檢查、Webhook 複製、聊天室模擬器、近期診斷紀錄） |
+| `/api/stocks/search?q=` | **上市櫃股票自動完成 API**（支援代號前綴與 `臺`/`台` 名稱模糊搜尋） |
 
 ---
 

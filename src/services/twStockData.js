@@ -283,6 +283,60 @@ export function pickBestMatch(quotesMap, rawQuery) {
   return null;
 }
 
+export function searchStocksInMap(quotesMap, rawQuery, limit = 8) {
+  const query = normalizeText(rawQuery);
+  if (!query || !quotesMap) return [];
+
+  const maxLimit = Math.max(1, Math.min(15, Math.floor(Number(limit) || 8)));
+  const isFourDigitStock = (rec) => /^\d{4}$/.test(rec.ticker);
+  const scored = [];
+
+  for (const rec of quotesMap.values()) {
+    const ticker = String(rec.ticker || '').toUpperCase();
+    const normName = normalizeText(rec.name);
+    let rank = -1;
+
+    if (ticker === query) {
+      rank = 0;
+    } else if (normName === query) {
+      rank = 1;
+    } else if (ticker.startsWith(query)) {
+      rank = 2;
+    } else if (normName.startsWith(query)) {
+      rank = 3;
+    } else if (normName.includes(query)) {
+      rank = 4;
+    }
+
+    if (rank !== -1) {
+      scored.push({ rec, rank, isFour: isFourDigitStock(rec) });
+    }
+  }
+
+  scored.sort((a, b) => (
+    a.rank - b.rank
+    || Number(b.isFour) - Number(a.isFour)
+    || (a.rank === 2 ? 0 : a.rec.name.length - b.rec.name.length)
+    || a.rec.ticker.localeCompare(b.rec.ticker)
+  ));
+
+  return scored.slice(0, maxLimit).map(({ rec }) => ({
+    ticker: rec.ticker,
+    name: rec.name,
+    market: rec.market,
+    marketLabel: rec.market === 'TWO' ? '上櫃' : '上市',
+    closePrice: rec.closePrice,
+    peRatio: rec.peRatio,
+    priceDate: rec.priceDate,
+  }));
+}
+
+export async function searchStocks(rawQuery, { limit = 8 } = {}) {
+  if (!normalizeText(rawQuery)) return [];
+  const quotesMap = await loadQuotesMap(false);
+  return searchStocksInMap(quotesMap, rawQuery, limit);
+}
+
 export async function lookupStockSnapshot(rawQuery, { forceRefresh = false } = {}) {
   const quotesMap = await loadQuotesMap(forceRefresh);
   const quote = pickBestMatch(quotesMap, rawQuery);

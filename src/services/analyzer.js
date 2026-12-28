@@ -4,6 +4,7 @@ import { buildRatingResult, DISCLAIMER } from './rubricEngine.js';
 
 const RATING_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
 const ratingCache = new Map();
+const inFlightRequests = new Map();
 
 function canUseDemoMode() {
   return String(process.env.ALLOW_DEMO_MODE || 'true').toLowerCase() !== 'false';
@@ -70,16 +71,36 @@ export async function analyzeSingleStock(query, { forceRefresh = false, allowDem
     return { ...cached.result, cached: true };
   }
 
-  const aiResult = useDemo
-    ? buildDemoAiResult(stock)
-    : await rateStockWithGemini(stock);
+  if (!forceRefresh && inFlightRequests.has(cacheKey)) {
+    const shared = await inFlightRequests.get(cacheKey);
+    return { ...shared, cached: false };
+  }
 
-  const result = buildRatingResult({ stock, aiResult, isDemo: useDemo });
-  ratingCache.set(cacheKey, {
-    result,
-    expiresAt: Date.now() + RATING_CACHE_TTL_MS,
-  });
-  return { ...result, cached: false };
+  const computePromise = (async () => {
+    const aiResult = useDemo
+      ? buildDemoAiResult(stock)
+      : await rateStockWithGemini(stock);
+
+    const result = buildRatingResult({ stock, aiResult, isDemo: useDemo });
+    ratingCache.set(cacheKey, {
+      result,
+      expiresAt: Date.now() + RATING_CACHE_TTL_MS,
+    });
+    return result;
+  })();
+
+  if (!forceRefresh) {
+    inFlightRequests.set(cacheKey, computePromise);
+  }
+
+  try {
+    const result = await computePromise;
+    return { ...result, cached: false };
+  } finally {
+    if (!forceRefresh && inFlightRequests.get(cacheKey) === computePromise) {
+      inFlightRequests.delete(cacheKey);
+    }
+  }
 }
 
 function buildPkSummary(stockA, stockB) {
@@ -122,4 +143,5 @@ export async function analyzePkComparison(queryA, queryB, { forceRefresh = false
 
 export function clearRatingCache() {
   ratingCache.clear();
+  inFlightRequests.clear();
 }

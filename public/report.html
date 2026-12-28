@@ -3,628 +3,135 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>台股競爭力評級互動報告</title>
-  <style>
-    :root {
-      --bg: #f1f5f9;
-      --surface: #ffffff;
-      --soft: #f8fafc;
-      --border: #e2e8f0;
-      --text: #0f172a;
-      --muted: #64748b;
-      --teal: #0f766e;
-      --blue: #1d4ed8;
-      --amber: #b45309;
-      --amber-bg: #fef3c7;
-      --radius: 16px;
-      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      font-size: 14px;
-      line-height: 1.5;
-    }
-    .wrap {
-      max-width: 960px;
-      margin: 0 auto;
-      padding: 16px 14px 40px;
-    }
-    .nav {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
-      gap: 10px;
-    }
-    .nav a {
-      text-decoration: none;
-      color: #334155;
-      font-size: 13px;
-      font-weight: 600;
-      background: #fff;
-      border: 1px solid var(--border);
-      padding: 6px 12px;
-      border-radius: 999px;
-    }
-    .demo-alert {
-      background: var(--amber-bg);
-      color: var(--amber);
-      border: 1px solid #fde68a;
-      border-radius: 12px;
-      padding: 10px 14px;
-      font-size: 12px;
-      margin-bottom: 14px;
-    }
-    .hero-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 14px;
-      margin-bottom: 16px;
-    }
-    .hero {
-      border-radius: var(--radius);
-      color: #fff;
-      padding: 20px;
-      box-shadow: var(--shadow);
-    }
-    .hero-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; opacity: 0.92; }
-    .hero-main { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; gap: 10px; }
-    .hero-name { font-size: 26px; font-weight: 800; line-height: 1.15; }
-    .hero-score { font-size: 42px; font-weight: 800; line-height: 1; }
-    .hero-score small { font-size: 14px; font-weight: 500; opacity: 0.85; }
-    .hero-tier { font-size: 13px; margin-top: 6px; font-weight: 600; opacity: 0.95; }
-    .hero-stats {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-top: 14px;
-      padding-top: 12px;
-      border-top: 1px solid rgba(255, 255, 255, 0.22);
-      font-size: 12px;
-    }
-    .hero-stats strong { display: block; font-size: 15px; margin-top: 2px; }
-    .grid-2 {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-      gap: 16px;
-      margin-bottom: 16px;
-    }
-    @media (max-width: 780px) { .grid-2 { grid-template-columns: 1fr; } }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      padding: 18px;
-      margin-bottom: 16px;
-    }
-    .grid-2 .card { margin-bottom: 0; }
-    .card h2 {
-      margin: 0 0 12px;
-      font-size: 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-    .btn-reset {
-      border: 1px solid var(--border);
-      background: var(--soft);
-      color: #334155;
-      font-size: 12px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      cursor: pointer;
-    }
-    .radar-wrap { display: flex; flex-direction: column; align-items: center; }
-    .legend { display: flex; gap: 14px; font-size: 12px; margin-top: 8px; flex-wrap: wrap; justify-content: center; }
-    .legend span { display: inline-flex; align-items: center; gap: 6px; }
-    .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
-    .sim-box {
-      background: var(--soft);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 12px;
-    }
-    .sim-output {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .sim-price { font-size: 26px; font-weight: 800; color: var(--text); }
-    .sim-upside { font-size: 14px; font-weight: 700; }
-    .slider-group { margin-top: 10px; }
-    .slider-label {
-      display: flex;
-      justify-content: space-between;
-      font-size: 12px;
-      color: #334155;
-      margin-bottom: 4px;
-    }
-    input[type="range"] {
-      width: 100%;
-      accent-color: var(--teal);
-      cursor: pointer;
-    }
-    .presets {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 10px;
-    }
-    .preset-btn {
-      border: 1px solid var(--border);
-      background: #fff;
-      color: #334155;
-      padding: 5px 10px;
-      border-radius: 999px;
-      font-size: 12px;
-      cursor: pointer;
-    }
-    .preset-btn:hover { border-color: var(--teal); color: var(--teal); }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-    }
-    th, td {
-      text-align: left;
-      padding: 9px 8px;
-      border-bottom: 1px solid var(--border);
-      vertical-align: top;
-    }
-    th { color: var(--muted); font-size: 12px; font-weight: 600; background: var(--soft); }
-    .whatif-row {
-      padding: 10px 0;
-      border-bottom: 1px solid var(--border);
-    }
-    .whatif-row:last-child { border-bottom: none; }
-    .whatif-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; }
-    .whatif-ev { font-size: 12px; color: var(--muted); margin-top: 2px; }
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-      gap: 10px;
-    }
-    .kpi-tile {
-      background: var(--soft);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-    }
-    .kpi-tile span { display: block; font-size: 12px; color: var(--muted); }
-    .kpi-tile strong { display: block; font-size: 17px; margin-top: 2px; }
-    .risk-list { margin: 8px 0 0; padding-left: 18px; color: #334155; font-size: 13px; }
-    .footer-note {
-      text-align: center;
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 16px;
-    }
-    .error-box {
-      background: #fee2e2;
-      color: #b91c1c;
-      padding: 18px;
-      border-radius: 12px;
-      text-align: center;
-    }
-  </style>
+  <title>台股競爭力評級互動報告｜五大維度 × 目標本益比定價</title>
+  <meta name="description" content="檢視台股上市櫃公司五大維度競爭力雷達圖、EPS × P/E 目標價試算與 What-If 評分模擬報告。" />
+  <meta property="og:title" content="台股競爭力評級互動報告" />
+  <meta property="og:description" content="五大維度評分雷達圖、目標本益比定價與雙雄 PK 對決報告。" />
+  <meta property="og:type" content="article" />
+  <meta property="og:locale" content="zh_TW" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111827'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3ETW%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <div class="wrap">
-    <div class="nav">
-      <a href="/">← 返回模擬台與設定頁</a>
-      <span id="updatedBadge" style="font-size:12px;color:#64748b;"></span>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand-link" href="/">
+        <span class="brand-mark">TW</span>
+        <span class="brand-text">
+          <strong>台股競爭力評級</strong>
+          <span>五大維度評分 × 目標本益比定價</span>
+        </span>
+      </a>
+      <div class="header-actions">
+        <a class="btn btn-secondary btn-sm" href="/" id="backToSearchBtn">← 查詢其他台股</a>
+      </div>
     </div>
-    <div id="app">
-      <div class="card" style="text-align:center;color:#64748b;">載入評級報告中…</div>
-    </div>
-  </div>
+  </header>
 
+  <main class="container">
+    <div id="reportApp">
+      <div class="loading-panel">
+        <div class="loading-head">
+          <div class="spinner"></div>
+          <div>
+            <div class="loading-stage">載入評級報告中…</div>
+            <div class="loading-sub">正在解讀報告參數並準備互動圖表</div>
+          </div>
+        </div>
+        <div class="skel skel-hero"></div>
+        <div class="skel-grid">
+          <div class="skel skel-block"></div>
+          <div class="skel skel-block"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>以上數據彙整自公開財報與法人共識，僅供研究參考，不構成買賣建議。</span>
+      <div class="footer-links">
+        <a href="/">回到首頁</a>
+        <a href="/admin">LINE Bot 管理後台</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/js/reportRenderer.js"></script>
   <script>
-    const TIER_TABLE = [
-      { code: 'S', label: 'Tier S 夢幻企業', min: 85, max: 100, peLow: 35, peHigh: 40, color: '#0f766e', bg: '#ccfbf1' },
-      { code: 'A', label: 'Tier A 頂級成長', min: 70, max: 84, peLow: 25, peHigh: 30, color: '#1d4ed8', bg: '#dbeafe' },
-      { code: 'B', label: 'Tier B 穩健優質', min: 55, max: 69, peLow: 15, peHigh: 20, color: '#4338ca', bg: '#e0e7ff' },
-      { code: 'C', label: 'Tier C 一般企業', min: 40, max: 54, peLow: 10, peHigh: 15, color: '#b45309', bg: '#fef3c7' },
-      { code: 'D', label: 'Tier D 價值陷阱', min: 0, max: 39, peLow: 5, peHigh: 10, color: '#b91c1c', bg: '#fee2e2' },
-    ];
-    const DISCLAIMER = '以上數據彙整自公開財報與法人共識，僅供研究參考，不構成買賣建議。';
-
-    function esc(s) {
-      return String(s ?? '').replace(/[&<>"']/g, (c) => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-      }[c]));
-    }
-    function fmt(v, suffix = '') {
-      if (v === null || v === undefined || Number.isNaN(Number(v))) return '—';
-      return `${Number(v).toFixed(2).replace(/\.00$/, '')}${suffix}`;
-    }
-    function fmtPct(v) {
-      if (v === null || v === undefined || Number.isNaN(Number(v))) return '—';
-      const n = Number(v);
-      return `${n >= 0 ? '+' : ''}${n.toFixed(1)}%`;
-    }
-    function mapTier(total) {
-      const s = Math.max(0, Math.min(100, Math.round(total)));
-      return TIER_TABLE.find((t) => s >= t.min && s <= t.max) || TIER_TABLE[TIER_TABLE.length - 1];
-    }
-
-    function buildRadarSvg(series, labels) {
-      const size = 280;
-      const cx = size / 2;
-      const cy = size / 2 + 4;
-      const maxR = 96;
-      const count = labels.length;
-      const angleOf = (i) => -Math.PI / 2 + (i * 2 * Math.PI) / count;
-      const pt = (r, i) => [cx + r * Math.cos(angleOf(i)), cy + r * Math.sin(angleOf(i))];
-
-      let grid = '';
-      for (const frac of [0.25, 0.5, 0.75, 1]) {
-        const pts = labels.map((_, i) => pt(maxR * frac, i).map((n) => n.toFixed(1)).join(',')).join(' ');
-        grid += `<polygon points="${pts}" fill="none" stroke="#cbd5e1" stroke-width="${frac === 1 ? 1.4 : 0.9}" />`;
-      }
-      const axes = labels.map((label, i) => {
-        const [x, y] = pt(maxR, i);
-        const [lx, ly] = pt(maxR + 22, i);
-        return `
-          <line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#e2e8f0" stroke-width="1" />
-          <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="12" font-weight="600" fill="#334155">${esc(label)}</text>`;
-      }).join('');
-
-      const polys = series.map((s) => {
-        const pts = s.scores.map((val, i) => pt((Math.max(0, Math.min(20, val)) / 20) * maxR, i).map((n) => n.toFixed(1)).join(',')).join(' ');
-        const dots = s.scores.map((val, i) => {
-          const [x, y] = pt((Math.max(0, Math.min(20, val)) / 20) * maxR, i);
-          return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.5" fill="${s.stroke}" />`;
-        }).join('');
-        return `<polygon points="${pts}" fill="${s.fill}" stroke="${s.stroke}" stroke-width="2.2" />${dots}`;
-      }).join('');
-
-      return `<svg viewBox="0 0 ${size} ${size}" width="100%" style="max-width:300px;height:auto;">${grid}${axes}${polys}</svg>`;
-    }
-
-    function renderHero(rating, scoreOverride, accentOverride) {
-      const total = scoreOverride ?? rating.totalScore;
-      const tier = mapTier(total);
-      const bg = accentOverride || tier.color;
-      const eps = rating.valuation?.eps;
-      const close = rating.stock?.closePrice;
-      const fairLow = eps ? eps * tier.peLow : null;
-      const fairHigh = eps ? eps * tier.peHigh : null;
-      return `
-        <div class="hero" style="background:${bg}">
-          <div class="hero-top">
-            <span>${esc(rating.stock.marketLabel)} ${esc(rating.stock.ticker)} ${rating.stock.industry ? '｜' + esc(rating.stock.industry) : ''}</span>
-            <span>Tier ${esc(tier.code)}</span>
-          </div>
-          <div class="hero-main">
-            <div class="hero-name">${esc(rating.stock.name)}</div>
-            <div class="hero-score">${total}<small>/100</small></div>
-          </div>
-          <div class="hero-tier">${esc(tier.label)}｜表定目標本益比 ${tier.peLow}x ~ ${tier.peHigh}x</div>
-          <div class="hero-stats">
-            <div>收盤價<strong>${fmt(close, ' 元')}</strong></div>
-            <div>目前本益比<strong>${fmt(rating.stock.peRatio, 'x')}</strong></div>
-            <div>表定合理價<strong>${fairLow !== null ? `${fmt(fairLow)}~${fmt(fairHigh)}` : '—'}</strong></div>
-          </div>
-        </div>`;
-    }
-
-    function createSimulatorController(container, rating, accentColor, idPrefix) {
-      const close = rating.stock.closePrice || 0;
-      const baseEps = rating.valuation.eps && rating.valuation.eps > 0 ? rating.valuation.eps : (rating.valuation.ttmEps || 10);
-      const epsMin = Math.max(0.5, Number((baseEps * 0.5).toFixed(2)));
-      const epsMax = Number((Math.max(baseEps * 1.8, (rating.valuation.forwardEpsNext || baseEps) * 1.4)).toFixed(2));
-      const basePe = Math.round((rating.tier.peLow + rating.tier.peHigh) / 2);
-
-      const presets = [
-        { label: `保守 (${Math.max(5, rating.tier.peLow - 5)}x)`, eps: baseEps, pe: Math.max(5, rating.tier.peLow - 5) },
-        { label: `表定低緣 (${rating.tier.peLow}x)`, eps: baseEps, pe: rating.tier.peLow },
-        { label: `表定高緣 (${rating.tier.peHigh}x)`, eps: baseEps, pe: rating.tier.peHigh },
-      ];
-      if (rating.valuation.forwardEpsNext && rating.valuation.forwardEpsNext > 0) {
-        presets.push({ label: `次年 EPS (${fmt(rating.valuation.forwardEpsNext)})`, eps: rating.valuation.forwardEpsNext, pe: basePe });
-      }
-      if (rating.stock.peRatio && rating.stock.peRatio > 0) {
-        presets.push({ label: `目前本益比 (${fmt(rating.stock.peRatio)}x)`, eps: baseEps, pe: Number(rating.stock.peRatio) });
-      }
-
-      const box = document.createElement('div');
-      box.className = 'sim-box';
-      box.innerHTML = `
-        <div style="font-size:13px;font-weight:700;color:${accentColor};margin-bottom:6px;">
-          ${esc(rating.stock.name)}（${esc(rating.stock.ticker)}）EPS × P/E 目標價試算
-        </div>
-        <div class="sim-output">
-          <div class="sim-price" id="${idPrefix}_price">—</div>
-          <div class="sim-upside" id="${idPrefix}_upside">—</div>
-        </div>
-        <div class="slider-group">
-          <div class="slider-label">
-            <span>假設 EPS（${esc(rating.valuation.epsType === 'forward' ? '基準：法人預估' : '基準：TTM 退回值')}）</span>
-            <strong id="${idPrefix}_epsVal">${fmt(baseEps)} 元</strong>
-          </div>
-          <input id="${idPrefix}_eps" type="range" min="${epsMin}" max="${epsMax}" step="0.1" value="${baseEps}" style="accent-color:${accentColor}" />
-        </div>
-        <div class="slider-group">
-          <div class="slider-label">
-            <span>假設本益比 (P/E)</span>
-            <strong id="${idPrefix}_peVal">${fmt(basePe)}x</strong>
-          </div>
-          <input id="${idPrefix}_pe" type="range" min="5" max="50" step="0.5" value="${basePe}" style="accent-color:${accentColor}" />
-        </div>
-        <div class="presets" id="${idPrefix}_presets">
-          ${presets.map((p, i) => `<button type="button" class="preset-btn" data-idx="${i}">${esc(p.label)}</button>`).join('')}
-        </div>
-        ${rating.valuation.consensusTargetPrice ? `<div style="font-size:12px;color:#64748b;margin-top:8px;">參考：法人平均目標價約 <strong>${fmt(rating.valuation.consensusTargetPrice, ' 元')}</strong></div>` : ''}
-      `;
-      container.appendChild(box);
-
-      const epsInput = box.querySelector(`#${idPrefix}_eps`);
-      const peInput = box.querySelector(`#${idPrefix}_pe`);
-      const epsVal = box.querySelector(`#${idPrefix}_epsVal`);
-      const peVal = box.querySelector(`#${idPrefix}_peVal`);
-      const priceEl = box.querySelector(`#${idPrefix}_price`);
-      const upEl = box.querySelector(`#${idPrefix}_upside`);
-
-      function update() {
-        const eps = Number(epsInput.value);
-        const pe = Number(peInput.value);
-        const target = eps * pe;
-        epsVal.textContent = `${fmt(eps)} 元`;
-        peVal.textContent = `${fmt(pe)}x`;
-        priceEl.textContent = `${fmt(target)} 元`;
-        if (close > 0) {
-          const pct = ((target - close) / close) * 100;
-          upEl.textContent = `${fmtPct(pct)}（vs ${fmt(close)} 元）`;
-          upEl.style.color = pct >= 0 ? '#047857' : '#b91c1c';
-        } else {
-          upEl.textContent = '無收盤價基準';
-          upEl.style.color = '#64748b';
-        }
-      }
-
-      epsInput.addEventListener('input', update);
-      peInput.addEventListener('input', update);
-      box.querySelectorAll('.preset-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const p = presets[Number(btn.dataset.idx)];
-          epsInput.value = p.eps;
-          peInput.value = Math.min(50, Math.max(5, p.pe));
-          update();
-        });
-      });
-      update();
-    }
-
-    function renderSingleReport(data) {
-      const app = document.getElementById('app');
-      const initialScores = data.dimensions.map((d) => d.score);
-      let currentScores = [...initialScores];
-      const labels = data.dimensions.map((d) => d.shortLabel);
-
-      app.innerHTML = `
-        ${data.isDemo ? '<div class="demo-alert">⚠ 此報告為尚未設定 GEMINI_API_KEY 時產生的<strong>展示範例資料</strong>，僅供互動介面預覽，非真實投資研究報告。</div>' : ''}
-        <div class="hero-grid" id="heroContainer"></div>
-        <div class="grid-2">
-          <div class="card">
-            <h2>五大維度雷達圖</h2>
-            <div class="radar-wrap">
-              <div id="radarBox" style="width:100%;display:flex;justify-content:center;"></div>
-              <div class="legend"><span><i style="background:${data.tier.color}"></i>${esc(data.stock.name)}（可拖曳右側滑桿試算）</span></div>
-            </div>
-          </div>
-          <div class="card">
-            <h2>目標價互動模擬器</h2>
-            <div id="simContainer"></div>
-            ${data.valuation.structuralDiscountNote ? `<div style="font-size:12px;color:#92400e;background:#fef3c7;padding:9px 11px;border-radius:8px;">⚠ ${esc(data.valuation.structuralDiscountNote)}</div>` : ''}
-          </div>
-        </div>
-        <div class="card">
-          <h2>五大維度評分明細（What-If 微調） <button class="btn-reset" id="resetScoresBtn" type="button">重設回初評</button></h2>
-          <div id="whatIfContainer"></div>
-        </div>
-        <div class="card">
-          <h2>關鍵財務 KPI</h2>
-          <div class="kpi-grid">
-            <div class="kpi-tile"><span>營收年增率</span><strong>${fmt(data.kpis.revenueYoYPct, '%')}</strong></div>
-            <div class="kpi-tile"><span>毛利率</span><strong>${fmt(data.kpis.grossMarginPct, '%')}</strong></div>
-            <div class="kpi-tile"><span>營業利益率</span><strong>${fmt(data.kpis.operatingMarginPct, '%')}</strong></div>
-            <div class="kpi-tile"><span>ROE</span><strong>${fmt(data.kpis.roePct, '%')}</strong></div>
-            <div class="kpi-tile"><span>負債比</span><strong>${fmt(data.kpis.debtRatioPct, '%')}</strong></div>
-            <div class="kpi-tile"><span>股價淨值比</span><strong>${fmt(data.kpis.pbRatio, 'x')}</strong></div>
-            <div class="kpi-tile"><span>殖利率</span><strong>${fmt(data.kpis.dividendYieldPct, '%')}</strong></div>
-            <div class="kpi-tile"><span>財報期間</span><strong style="font-size:14px;">${esc(data.kpis.financialPeriod || data.stock.priceDate || '—')}</strong></div>
-          </div>
-        </div>
-        <div class="card">
-          <h2>策略短評與主要風險</h2>
-          <p style="margin:0 0 8px;">${esc(data.verdict || '—')}</p>
-          ${data.investmentFit ? `<p style="margin:0 0 8px;font-size:13px;"><strong>投資屬性：</strong>${esc(data.investmentFit)}</p>` : ''}
-          ${data.keyRisks?.length ? `<ul class="risk-list">${data.keyRisks.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
-          ${data.sources?.length ? `<div style="margin-top:12px;font-size:12px;color:#64748b;">參考來源：${data.sources.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener" style="color:#1d4ed8;margin-right:8px;">${esc(s.title)}</a>`).join('')}</div>` : ''}
-        </div>
-        <div class="footer-note">${esc(data.disclaimer || DISCLAIMER)}</div>
-      `;
-
-      createSimulatorController(document.getElementById('simContainer'), data, data.tier.color, 'single');
-
-      const whatIfContainer = document.getElementById('whatIfContainer');
-      whatIfContainer.innerHTML = data.dimensions.map((d, i) => `
-        <div class="whatif-row">
-          <div class="whatif-head">
-            <strong>${esc(d.label)}${d.inverse ? '（分數越高越安全）' : ''}</strong>
-            <span id="scoreLabel_${i}" style="font-weight:700;color:${data.tier.color}">${d.score}/20（${esc(d.bracketLabel)}）</span>
-          </div>
-          <input type="range" min="0" max="20" step="1" value="${d.score}" data-dim-idx="${i}" />
-          <div class="whatif-ev">${esc(d.evidence)}</div>
-        </div>
-      `).join('');
-
-      function refreshVisuals() {
-        const total = currentScores.reduce((a, b) => a + b, 0);
-        const tier = mapTier(total);
-        document.getElementById('heroContainer').innerHTML = renderHero(data, total, tier.color);
-        document.getElementById('radarBox').innerHTML = buildRadarSvg(
-          [{ scores: currentScores, stroke: tier.color, fill: tier.color + '33' }],
-          labels,
-        );
-        currentScores.forEach((sc, i) => {
-          const el = document.getElementById(`scoreLabel_${i}`);
-          if (el) {
-            el.style.color = tier.color;
-            el.textContent = `${sc}/20`;
-          }
-        });
-      }
-
-      whatIfContainer.querySelectorAll('input[type="range"]').forEach((inp) => {
-        inp.addEventListener('input', () => {
-          currentScores[Number(inp.dataset.dimIdx)] = Number(inp.value);
-          refreshVisuals();
-        });
-      });
-
-      document.getElementById('resetScoresBtn').addEventListener('click', () => {
-        currentScores = [...initialScores];
-        whatIfContainer.querySelectorAll('input[type="range"]').forEach((inp, i) => {
-          inp.value = initialScores[i];
-        });
-        refreshVisuals();
-      });
-
-      refreshVisuals();
-    }
-
-    function renderPkReport(data) {
-      const app = document.getElementById('app');
-      const a = data.stockA;
-      const b = data.stockB;
-      const labels = a.dimensions.map((d) => d.shortLabel);
-
-      app.innerHTML = `
-        ${data.isDemo ? '<div class="demo-alert">⚠ 此雙雄 PK 報告包含<strong>展示範例資料</strong>，僅供互動介面預覽，非真實投資研究報告。</div>' : ''}
-        <div class="hero-grid">
-          ${renderHero(a, a.totalScore, '#0f766e')}
-          ${renderHero(b, b.totalScore, '#1d4ed8')}
-        </div>
-        <div class="grid-2">
-          <div class="card">
-            <h2>雙雄疊加雷達圖</h2>
-            <div class="radar-wrap">
-              ${buildRadarSvg([
-                { scores: a.dimensions.map((d) => d.score), stroke: '#0f766e', fill: 'rgba(15,118,110,0.22)' },
-                { scores: b.dimensions.map((d) => d.score), stroke: '#1d4ed8', fill: 'rgba(29,78,216,0.18)' },
-              ], labels)}
-              <div class="legend">
-                <span><i style="background:#0f766e"></i>${esc(a.stock.name)}（${a.totalScore}）</span>
-                <span><i style="background:#1d4ed8"></i>${esc(b.stock.name)}（${b.totalScore}）</span>
-              </div>
-            </div>
-            <p style="font-size:13px;color:#334155;margin:12px 0 0;">${esc(data.summary)}</p>
-          </div>
-          <div class="card">
-            <h2>雙雄目標價互動模擬器</h2>
-            <div id="pkSimContainer"></div>
-          </div>
-        </div>
-        <div class="card">
-          <h2>五大維度對照表</h2>
-          <table>
-            <thead>
-              <tr><th>維度</th><th>${esc(a.stock.name)}</th><th>${esc(b.stock.name)}</th></tr>
-            </thead>
-            <tbody>
-              ${a.dimensions.map((d, i) => {
-                const db = b.dimensions[i];
-                return `<tr>
-                  <td><strong>${esc(d.label)}</strong>${d.inverse ? '<div style="font-size:12px;color:#64748b">高=安全</div>' : ''}</td>
-                  <td><strong style="color:${d.score > db.score ? '#0f766e' : '#0f172a'}">${d.score}/20</strong><div style="font-size:12px;color:#64748b">${esc(d.evidence)}</div></td>
-                  <td><strong style="color:${db.score > d.score ? '#1d4ed8' : '#0f172a'}">${db.score}/20</strong><div style="font-size:12px;color:#64748b">${esc(db.evidence)}</div></td>
-                </tr>`;
-              }).join('')}
-            </tbody>
-          </table>
-        </div>
-        <div class="card">
-          <h2>財務 KPI 對照</h2>
-          <table>
-            <thead><tr><th>指標</th><th>${esc(a.stock.name)}</th><th>${esc(b.stock.name)}</th></tr></thead>
-            <tbody>
-              <tr><td>收盤價</td><td>${fmt(a.stock.closePrice, ' 元')}</td><td>${fmt(b.stock.closePrice, ' 元')}</td></tr>
-              <tr><td>目前本益比</td><td>${fmt(a.stock.peRatio, 'x')}</td><td>${fmt(b.stock.peRatio, 'x')}</td></tr>
-              <tr><td>表定本益比區間</td><td>${a.tier.peLow}x ~ ${a.tier.peHigh}x</td><td>${b.tier.peLow}x ~ ${b.tier.peHigh}x</td></tr>
-              <tr><td>營收 YoY</td><td>${fmt(a.kpis.revenueYoYPct, '%')}</td><td>${fmt(b.kpis.revenueYoYPct, '%')}</td></tr>
-              <tr><td>毛利率</td><td>${fmt(a.kpis.grossMarginPct, '%')}</td><td>${fmt(b.kpis.grossMarginPct, '%')}</td></tr>
-              <tr><td>營益率</td><td>${fmt(a.kpis.operatingMarginPct, '%')}</td><td>${fmt(b.kpis.operatingMarginPct, '%')}</td></tr>
-              <tr><td>ROE</td><td>${fmt(a.kpis.roePct, '%')}</td><td>${fmt(b.kpis.roePct, '%')}</td></tr>
-              <tr><td>負債比</td><td>${fmt(a.kpis.debtRatioPct, '%')}</td><td>${fmt(b.kpis.debtRatioPct, '%')}</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="footer-note">${esc(data.disclaimer || DISCLAIMER)}</div>
-      `;
-
-      const simContainer = document.getElementById('pkSimContainer');
-      createSimulatorController(simContainer, a, '#0f766e', 'pka');
-      createSimulatorController(simContainer, b, '#1d4ed8', 'pkb');
-    }
-
-    async function boot() {
-      const params = new URLSearchParams(location.search);
+    (function bootReport() {
+      const ui = window.TwRatingUI;
+      const params = new URLSearchParams(window.location.search);
       const token = params.get('d');
       const pk = params.get('pk');
-      const ticker = params.get('ticker');
-      const app = document.getElementById('app');
+      const ticker = params.get('ticker') || params.get('q');
+      const container = document.getElementById('reportApp');
 
-      try {
-        let data;
-        if (token) {
-          const res = await fetch(`/api/report/decode?d=${encodeURIComponent(token)}`);
-          data = await res.json();
-          if (!res.ok) throw new Error(data.error || '無法解碼報告參數');
-        } else if (pk) {
-          const parts = pk.split(',').map((s) => s.trim()).filter(Boolean);
-          const res = await fetch('/api/pk', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ queryA: parts[0], queryB: parts[1], allowDemo: true }),
-          });
-          data = await res.json();
-          if (!res.ok) throw new Error(data.error || '無法取得 PK 報告');
-        } else if (ticker) {
-          const res = await fetch('/api/analyze', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ query: ticker, allowDemo: true }),
-          });
-          data = await res.json();
-          if (!res.ok) throw new Error(data.error || '無法取得評級報告');
-        } else {
-          app.innerHTML = `<div class="card" style="text-align:center;">請從 LINE Flex 卡片點擊按鈕開啟，或前往 <a href="/">模擬台</a> 查詢任一台股。</div>`;
-          return;
-        }
+      async function load() {
+        try {
+          let data;
+          if (token) {
+            const res = await fetch(`/api/report/decode?d=${encodeURIComponent(token)}`);
+            data = await res.json();
+            if (!res.ok) throw new Error(data.error || '無法解碼報告參數');
+          } else if (pk) {
+            const parts = pk.split(',').map((s) => s.trim()).filter(Boolean);
+            if (parts.length < 2) throw new Error('雙雄 PK 網址缺少第二檔股票代號');
+            const res = await fetch('/api/pk', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ queryA: parts[0], queryB: parts[1], allowDemo: true }),
+            });
+            data = await res.json();
+            if (!res.ok) throw new Error(data.error || '無法取得 PK 報告');
+          } else if (ticker) {
+            const res = await fetch('/api/analyze', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ query: ticker, allowDemo: true }),
+            });
+            data = await res.json();
+            if (!res.ok) throw new Error(data.error || '無法取得評級報告');
+          } else {
+            container.innerHTML = `
+              <div class="surface-card" style="text-align:center;padding:40px 20px;">
+                <h1 style="margin:0 0 10px;font-size:20px;">尚未指定報告內容</h1>
+                <p style="margin:0 0 18px;color:#525d6d;">請從 LINE 卡片點擊開啟，或直接前往網頁版查詢任一台股。</p>
+                <a class="btn btn-primary" href="/">前往查詢台股</a>
+              </div>`;
+            return;
+          }
 
-        if (data.type === 'pk') {
-          renderPkReport(data);
-        } else {
-          renderSingleReport(data);
+          if (data.type === 'pk') {
+            document.title = `${data.stockA.stock.name} vs ${data.stockB.stock.name} 雙雄 PK｜台股競爭力評級`;
+            ui.renderPkReport(container, data, {
+              shareUrl: window.location.href,
+              showDisclaimer: false,
+            });
+          } else {
+            document.title = `${data.stock.name}（${data.stock.ticker}）— ${data.totalScore} 分 ${data.tier.label}｜台股競爭力評級`;
+            ui.renderSingleReport(container, data, {
+              shareUrl: window.location.href,
+              showDisclaimer: false,
+            });
+          }
+        } catch (err) {
+          container.innerHTML = `
+            <div class="error-panel">
+              <div>
+                <strong>載入報告失敗</strong>
+                <p>${ui.esc(err.message)}</p>
+              </div>
+              <a class="btn btn-secondary btn-sm" href="/">返回首頁查詢</a>
+            </div>`;
         }
-      } catch (err) {
-        app.innerHTML = `<div class="error-box">載入報告失敗：${esc(err.message)}</div>`;
       }
-    }
 
-    boot();
+      load();
+    }());
   </script>
 </body>
 </html>
